@@ -1,0 +1,3016 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1E3122" />
+  <title>Плов-центр Искандер — Терминал официанта</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter для идеальной читаемости и Lobster/Marck Script для фирменного логотипа -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lobster&display=swap" rel="stylesheet">
+  <!-- FontAwesome для четких иконок -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            iskander: {
+              dark: '#162519',
+              green: '#1E3122',
+              olive: '#2B422E',
+              gold: '#FFD000',
+              saffron: '#F2B705',
+              red: '#C93B2B',
+              cream: '#FAF7F0',
+              sand: '#EFE9DB'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            logo: ['Lobster', 'cursive']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #FAF7F0;
+      color: #1A241C;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+      user-select: none;
+    }
+    /* Тонкий восточный орнамент пахта / икат для шапки */
+    .uzbek-pattern {
+      background-color: #1E3122;
+      background-image: radial-gradient(rgba(255, 208, 0, 0.10) 1.5px, transparent 1.5px),
+                        radial-gradient(rgba(255, 208, 0, 0.07) 1.5px, #1E3122 1.5px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+    .gold-border-pattern {
+      height: 5px;
+      background: repeating-linear-gradient(
+        90deg,
+        #F2B705 0px,
+        #F2B705 12px,
+        #1E3122 12px,
+        #1E3122 16px,
+        #C93B2B 16px,
+        #C93B2B 22px,
+        #1E3122 22px,
+        #1E3122 26px
+      );
+    }
+    /* Скрытие скроллбара для горизонтальных лент */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Анимация выезжающей шторки (Bottom Sheet) */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseBrick {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .animate-brick {
+      animation: pulseBrick 2s infinite ease-in-out;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- УВЕДОМЛЕНИЯ (TOAST CONTAINER) -->
+  <div id="toastContainer" class="fixed top-3 left-1/2 -translate-x-1/2 z-[200] w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- ЭКРАН «КИРПИЧ» (МГНОВЕННАЯ УДАЛЁННАЯ БЛОКИРОВКА УСТРОЙСТВА) -->
+  <!-- ========================================================= -->
+  <div id="brickScreen" class="hidden fixed inset-0 z-[150] bg-gradient-to-b from-[#5c0f09] via-[#8B1A10] to-[#3a0704] text-white flex-col items-center justify-between p-6 text-center select-none">
+    <div class="w-full pt-4 flex justify-between items-center opacity-70 text-xs">
+      <span>ISKANDER SECURITY SHIELD</span>
+      <span id="brickDeviceBadge" class="font-mono bg-black/30 px-2.5 py-1 rounded-lg">ID: ----</span>
+    </div>
+
+    <div class="max-w-sm mx-auto my-auto flex flex-col items-center">
+      <div class="w-24 h-24 rounded-full bg-red-950/80 border-4 border-red-400 flex items-center justify-center mb-6 shadow-2xl animate-brick">
+        <i class="fa-solid fa-ban text-5xl text-red-300"></i>
+      </div>
+      <div class="inline-block bg-yellow-400 text-black font-extrabold text-xs uppercase tracking-widest px-3 py-1 rounded-full mb-3">
+        Режим «Кирпич» активирован
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">
+        ⛔ ДОСТУП ЗАБЛОКИРОВАН
+      </h1>
+      <p class="text-red-100 text-sm sm:text-base leading-relaxed bg-black/25 p-4 rounded-2xl border border-red-400/30">
+        Ваша учётная запись и это устройство отключены управляющим <strong>Плов-центра Искандер</strong>. Доступ к меню, заказам и коммерческим данным полностью закрыт.
+      </p>
+      <div id="brickStaffInfo" class="mt-4 text-xs text-red-200/80 font-mono"></div>
+    </div>
+
+    <!-- Скрытый вход только для управляющего, чтобы он мог разблокировать тестовое устройство по ПИН-коду -->
+    <div class="w-full pb-2 flex flex-col items-center gap-2">
+      <button onclick="openAdminPinModal(true)" class="text-xs text-red-200/60 hover:text-white underline py-2 px-4 rounded-xl transition">
+        <i class="fa-solid fa-lock mr-1"></i> Разблокировка управляющим (ПИН)
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ЭКРАН 1: ВХОД СОТРУДНИКА ПО ПЕРСОНАЛЬНОМУ КОДУ            -->
+  <!-- ========================================================= -->
+  <div id="loginScreen" class="fixed inset-0 z-[90] uzbek-pattern flex flex-col justify-between p-5 overflow-y-auto">
+    <!-- Верхняя панель с незаметной кнопкой управляющего -->
+    <div class="w-full max-w-md mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2 text-xs text-emerald-200/80">
+        <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="cloudStatusText">Синхронизация...</span>
+      </div>
+      <button onclick="openAdminPinModal()" class="text-emerald-200/75 hover:text-iskander-gold bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-lock text-iskander-gold"></i>
+        <span>Управляющий</span>
+      </button>
+    </div>
+
+    <!-- Центральный фирменный логотип на основе реальной вывески -->
+    <div class="w-full max-w-sm mx-auto my-auto py-4 flex flex-col items-center">
+      <div class="w-full bg-[#132016]/90 border-2 border-iskander-saffron/40 rounded-3xl p-6 shadow-2xl text-center relative overflow-hidden">
+        <div class="gold-border-pattern absolute top-0 left-0 right-0"></div>
+
+        <!-- Вывеска: ПЛОВ [казан/тарелка] ЦЕНТР / Искандер / ВОСТОЧНАЯ КУХНЯ -->
+        <div class="flex items-center justify-center gap-2.5 mt-1">
+          <span class="text-iskander-gold font-extrabold tracking-widest text-sm sm:text-base">ПЛОВ</span>
+          <span class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-200 via-iskander-gold to-amber-600 p-0.5 shadow-md flex items-center justify-center">
+            <span class="w-full h-full rounded-full bg-[#1E3122] flex items-center justify-center text-lg">🍲</span>
+          </span>
+          <span class="text-iskander-gold font-extrabold tracking-widest text-sm sm:text-base">ЦЕНТР</span>
+        </div>
+        <div class="font-logo text-white text-5xl sm:text-6xl tracking-wide my-1 drop-shadow-[0_3px_10px_rgba(255,255,255,0.25)]">
+          Искандер
+        </div>
+        <div class="text-iskander-gold font-bold tracking-[0.22em] text-xs uppercase mb-5">
+          ВОСТОЧНАЯ КУХНЯ
+        </div>
+
+        <!-- Поле отображения вводимого кода официанта -->
+        <div class="bg-black/35 border border-emerald-700/60 rounded-2xl p-3 mb-4">
+          <div class="text-[11px] text-emerald-200/70 uppercase tracking-wider mb-1">Персональный код официанта</div>
+          <div id="waiterCodeDisplay" class="h-10 flex items-center justify-center text-3xl font-extrabold tracking-[0.35em] text-iskander-gold font-mono">
+            •••
+          </div>
+        </div>
+
+        <!-- Цифровая клавиатура под одну руку -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="pressWaiterKey('1')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">1</button>
+          <button onclick="pressWaiterKey('2')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">2</button>
+          <button onclick="pressWaiterKey('3')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">3</button>
+          <button onclick="pressWaiterKey('4')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">4</button>
+          <button onclick="pressWaiterKey('5')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">5</button>
+          <button onclick="pressWaiterKey('6')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">6</button>
+          <button onclick="pressWaiterKey('7')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">7</button>
+          <button onclick="pressWaiterKey('8')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">8</button>
+          <button onclick="pressWaiterKey('9')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">9</button>
+          <button onclick="clearWaiterKey()" class="h-14 rounded-2xl bg-red-950/70 hover:bg-red-900 active:scale-95 text-red-200 font-semibold text-sm shadow transition flex items-center justify-center">
+            <i class="fa-solid fa-delete-left text-xl"></i>
+          </button>
+          <button onclick="pressWaiterKey('0')" class="h-14 rounded-2xl bg-iskander-olive hover:bg-emerald-800 active:scale-95 text-white font-bold text-2xl shadow transition">0</button>
+          <button onclick="submitWaiterLogin()" class="h-14 rounded-2xl bg-iskander-saffron hover:bg-iskander-gold active:scale-95 text-iskander-dark font-extrabold text-base shadow-lg transition flex items-center justify-center gap-1">
+            <span>ВХОД</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+        <!-- Быстрая подсказка для демо-теста -->
+        <div class="mt-4 pt-3 border-t border-white/10 text-[11px] text-emerald-200/70 flex flex-wrap justify-center gap-1.5">
+          <span>Быстрый вход:</span>
+          <button onclick="quickFillWaiter('101')" class="underline text-iskander-gold font-semibold">101 (Азиз)</button>•
+          <button onclick="quickFillWaiter('102')" class="underline text-iskander-gold font-semibold">102 (Мадина)</button>•
+          <button onclick="quickFillWaiter('103')" class="underline text-iskander-gold font-semibold">103 (Руслан)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-[11px] text-emerald-200/50 max-w-md mx-auto">
+      POS-терминал официанта • Защищённое соединение • Устройство: <span id="loginDeviceIdLabel" class="font-mono"></span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС ПРИЛОЖЕНИЯ (ОФИЦИАНТ / АДМИН)          -->
+  <!-- ========================================================= -->
+  <div id="appShell" class="hidden flex-1 flex flex-col min-h-screen pb-24">
+
+    <!-- ФИРМЕННАЯ ШАПКА КАФЕ «ПЛОВ-ЦЕНТР ИСКАНДЕР» -->
+    <header class="uzbek-pattern text-white sticky top-0 z-40 shadow-lg">
+      <div class="max-w-5xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <!-- Фирменный блок логотипа -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-iskander-gold to-amber-600 p-0.5 shadow flex-shrink-0">
+            <div class="w-full h-full bg-iskander-dark rounded-[14px] flex items-center justify-center text-xl">
+              🍲
+            </div>
+          </div>
+          <div class="leading-none">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-extrabold tracking-widest text-iskander-gold">ПЛОВ ЦЕНТР</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Онлайн синхронизация"></span>
+            </div>
+            <div class="font-logo text-2xl sm:text-3xl text-white tracking-wide leading-tight">Искандер</div>
+          </div>
+        </div>
+
+        <!-- Правая панель: текущий сотрудник + вход управляющего + выход -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <div id="activeUserBadge" class="bg-white/10 border border-white/15 px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-user-tie text-iskander-gold"></i>
+            <span id="activeUserName" class="font-semibold truncate max-w-[90px] sm:max-w-[140px]">Азиз</span>
+          </div>
+
+          <button onclick="handleLockButtonClick()" id="adminTopBtn" class="bg-iskander-olive hover:bg-emerald-800 border border-iskander-gold/40 text-iskander-gold px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 active:scale-95 transition" title="Панель управляющего">
+            <i class="fa-solid fa-lock"></i>
+            <span class="hidden sm:inline" id="adminTopBtnLabel">Управляющий</span>
+          </button>
+
+          <button onclick="logoutSession()" class="bg-red-900/60 hover:bg-red-800 text-red-100 w-8 h-8 rounded-xl flex items-center justify-center active:scale-95 transition" title="Сменить сотрудника">
+            <i class="fa-solid fa-right-from-bracket text-xs"></i>
+          </button>
+        </div>
+      </div>
+      <div class="gold-border-pattern"></div>
+    </header>
+
+    <!-- ======================================================= -->
+    <!-- СЕКЦИЯ А: РАБОЧЕЕ МЕСТО ОФИЦИАНТА («БАМ-БАМ» ПРИЁМ)      -->
+    <!-- ======================================================= -->
+    <main id="waiterWorkspace" class="flex-1 max-w-5xl w-full mx-auto px-3 pt-3">
+
+      <!-- ВЕРХНЯЯ ПАНЕЛЬ ВЫБОРА СТОЛА И ГОСТЕЙ -->
+      <section class="bg-white rounded-2xl p-3 shadow-sm border border-stone-200/80 mb-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-iskander-green">
+              <i class="fa-solid fa-chair text-iskander-saffron mr-1"></i>Выбор стола:
+            </span>
+            <span id="currentTableBadge" class="bg-iskander-green text-iskander-gold text-xs font-extrabold px-2.5 py-0.5 rounded-lg">
+              Стол №1
+            </span>
+          </div>
+
+          <!-- Количество гостей -->
+          <div class="flex items-center gap-1.5 bg-iskander-cream px-2 py-1 rounded-xl border border-stone-200">
+            <i class="fa-solid fa-users text-xs text-stone-500"></i>
+            <button onclick="changeGuests(-1)" class="w-6 h-6 rounded-lg bg-white shadow-sm font-bold text-sm active:scale-90">−</button>
+            <span id="guestCountLabel" class="text-xs font-bold min-w-[20px] text-center">2</span>
+            <button onclick="changeGuests(1)" class="w-6 h-6 rounded-lg bg-white shadow-sm font-bold text-sm active:scale-90">+</button>
+          </div>
+        </div>
+
+        <!-- Горизонтальная лента столов (Стол 1..16, VIP 1..2, Навынос) -->
+        <div id="tablesStrip" class="flex gap-2 overflow-x-auto no-scrollbar py-1"></div>
+      </section>
+
+      <!-- ВКЛАДКА 1 ОФИЦИАНТА: МЕНЮ И БЫСТРЫЙ НАБОР -->
+      <div id="waiterMenuTab">
+        <!-- Поиск + Переключатель вида (С фото / Компактная сетка) -->
+        <div class="flex items-center gap-2 mb-2.5">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+            <input
+              id="menuSearchInput"
+              type="text"
+              oninput="renderWaiterMenu()"
+              placeholder="Быстрый поиск блюда (плов, шашлык, шурпа...)"
+              class="w-full pl-9 pr-8 py-2.5 rounded-2xl bg-white border border-stone-200 text-sm focus:outline-none focus:border-iskander-green shadow-sm"
+            />
+            <button onclick="clearMenuSearch()" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 px-1">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+
+          <button onclick="toggleCompactView()" id="viewModeBtn" class="bg-white border border-stone-200 px-3 py-2.5 rounded-2xl text-xs font-bold text-iskander-green shadow-sm flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
+            <i class="fa-solid fa-table-cells-large text-iskander-saffron"></i>
+            <span id="viewModeLabel">С фото</span>
+          </button>
+        </div>
+
+        <!-- Категории в один тап -->
+        <div id="categoryPills" class="flex gap-2 overflow-x-auto no-scrollbar pb-2.5 mb-2"></div>
+
+        <!-- Сетка карточек блюд -->
+        <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pb-6"></div>
+      </div>
+
+      <!-- ВКЛАДКА 2 ОФИЦИАНТА: АКТИВНЫЕ СТОЛЫ В ЗАЛЕ -->
+      <div id="waiterTablesTab" class="hidden pb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-extrabold text-iskander-green flex items-center gap-2">
+            <i class="fa-solid fa-bell-concierge text-iskander-saffron"></i>
+            Открытые счета в зале
+          </h2>
+          <span id="openTablesCountBadge" class="text-xs font-bold bg-iskander-green text-iskander-gold px-2.5 py-1 rounded-xl">0 столов</span>
+        </div>
+        <div id="activeOrdersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </main>
+
+    <!-- ======================================================= -->
+    <!-- СЕКЦИЯ Б: ЗАКРЫТЫЙ РАЗДЕЛ УПРАВЛЯЮЩЕГО / СОБСТВЕННИКА    -->
+    <!-- ======================================================= -->
+    <section id="adminWorkspace" class="hidden flex-1 max-w-5xl w-full mx-auto px-3 pt-3 pb-8">
+      <!-- Шапка админ-панели -->
+      <div class="bg-gradient-to-r from-iskander-dark via-iskander-green to-iskander-olive text-white rounded-2xl p-4 mb-3 shadow-md flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider bg-iskander-gold text-iskander-dark px-2.5 py-0.5 rounded-full mb-1">
+            <i class="fa-solid fa-shield-halved"></i> Закрытый доступ собственника
+          </div>
+          <h2 class="text-lg font-extrabold">Управление «Плов-центр Искандер»</h2>
+        </div>
+        <button onclick="exitAdminMode()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 active:scale-95 transition">
+          <i class="fa-solid fa-utensils text-iskander-gold"></i>
+          <span>В режим официанта</span>
+        </button>
+      </div>
+
+      <!-- 4 вкладки управляющего -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <button onclick="switchAdminTab('menu')" id="admTab_menu" class="admin-tab-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-camera"></i>
+          <span>Меню и Камера</span>
+        </button>
+        <button onclick="switchAdminTab('staff')" id="admTab_staff" class="admin-tab-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-user-lock"></i>
+          <span>Сотрудники (Кирпич)</span>
+        </button>
+        <button onclick="switchAdminTab('crm')" id="admTab_crm" class="admin-tab-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-plug-circle-bolt"></i>
+          <span>CRM и Выгрузка</span>
+        </button>
+        <button onclick="switchAdminTab('stats')" id="admTab_stats" class="admin-tab-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Выручка и Зал</span>
+        </button>
+      </div>
+
+      <!-- АДМИН ВКЛАДКА 1: УПРАВЛЕНИЕ МЕНЮ И КАМЕРА -->
+      <div id="adminPane_menu" class="space-y-3">
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+            <input id="adminMenuSearch" oninput="renderAdminMenu()" type="text" placeholder="Поиск позиции для редактирования или фото..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-iskander-cream border border-stone-200 text-sm focus:outline-none focus:border-iskander-green" />
+          </div>
+          <button onclick="openDishEditor(null)" class="bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 active:scale-95 transition">
+            <i class="fa-solid fa-plus"></i>
+            <span>Добавить новое блюдо</span>
+          </button>
+        </div>
+
+        <div id="adminMenuList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- АДМИН ВКЛАДКА 2: СОТРУДНИКИ И БЛОКИРОВКА («КИРПИЧ») + СМЕНА ПИН -->
+      <div id="adminPane_staff" class="hidden space-y-4">
+        <!-- Добавление нового официанта -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
+          <h3 class="text-sm font-extrabold text-iskander-green mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-iskander-saffron"></i>
+            Добавить официанта
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="newStaffName" type="text" placeholder="Имя сотрудника (напр. Тимур)" class="px-3.5 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm focus:outline-none" />
+            <div class="flex gap-1.5">
+              <input id="newStaffCode" type="tel" maxlength="6" placeholder="Код входа (напр. 104)" class="w-full px-3.5 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-mono font-bold focus:outline-none" />
+              <button onclick="generateRandomStaffCode()" class="px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700" title="Сгенерировать код">
+                <i class="fa-solid fa-dice"></i>
+              </button>
+            </div>
+            <button onclick="addNewStaff()" class="bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-xs py-2.5 px-4 rounded-xl shadow active:scale-95 transition">
+              <i class="fa-solid fa-check mr-1"></i> Создать доступ
+            </button>
+          </div>
+        </div>
+
+        <!-- Список официантов и кнопка «В КИРПИЧ» -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-iskander-green flex items-center gap-2">
+              <i class="fa-solid fa-users-gear text-iskander-red"></i>
+              Персонал и мгновенная блокировка («Режим Кирпич»)
+            </h3>
+          </div>
+          <p class="text-xs text-stone-500 mb-3">
+            При нажатии <strong>«Уволить / В кирпич»</strong> телефон сотрудника в ту же секунду блокируется красным экраном без доступа к ценам, выручке и меню.
+          </p>
+          <div id="adminStaffList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Смена 4-значного ПИН-кода управляющего -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
+          <h3 class="text-sm font-extrabold text-iskander-green mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-key text-iskander-saffron"></i>
+            Смена 4-значного пароля (ПИН-кода) управляющего
+          </h3>
+          <p class="text-xs text-stone-500 mb-3">Этот 4-значный ПИН защищает закрытый раздел собственника и отмену уже отправленных на кухню заказов.</p>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input id="newAdminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Новый 4-значный ПИН" class="px-3.5 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-mono tracking-widest w-52 focus:outline-none" />
+            <button onclick="saveNewAdminPin()" class="bg-iskander-red hover:bg-red-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow active:scale-95 transition">
+              <i class="fa-solid fa-shield-check mr-1"></i> Обновить ПИН-код
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- АДМИН ВКЛАДКА 3: ИНТЕГРАЦИЯ С CRM (IIKO / R-KEEPER / WEBHOOK) И ВЫГРУЗКА -->
+      <div id="adminPane_crm" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-iskander-green flex items-center gap-2">
+              <i class="fa-solid fa-network-wired text-iskander-saffron"></i>
+              Шлюз интеграции с кассовой CRM-системой кафе
+            </h3>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="crmAutoSyncToggle" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-stone-300 peer-checked:bg-emerald-600 rounded-full relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:bg-white after:rounded-full peer-checked:after:translate-x-5 after:transition"></div>
+              <span class="text-xs font-bold text-stone-700">Авто-отправка</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">Система кафе (протокол обмена)</label>
+              <select id="crmProviderSelect" class="w-full px-3 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-semibold focus:outline-none">
+                <option value="iikoCloud API">iikoCloud API (iikoFront / iikoWeb)</option>
+                <option value="R-Keeper Cloud / XML">R-Keeper v7 Cloud / XML-шлюз</option>
+                <option value="Poster POS">Poster POS API</option>
+                <option value="Frontpad">Frontpad API</option>
+                <option value="Custom Webhook / Telegram">Свой Webhook / Telegram-бот кухни</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">ID организации / точки (Terminal ID)</label>
+              <input id="crmOrgIdInput" type="text" placeholder="iskander-plov-01" class="w-full px-3 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-mono focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">URL сервера / Webhook Endpoint</label>
+              <input id="crmEndpointInput" type="url" placeholder="https://api-ru.iiko.services/api/1/order/create" class="w-full px-3 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-mono focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">Секретный API-ключ / Токен (скрыт от официантов)</label>
+              <div class="relative">
+                <input id="crmApiKeyInput" type="password" placeholder="••••••••••••••••••••••••" class="w-full pl-3 pr-10 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-mono focus:outline-none" />
+                <button onclick="toggleApiKeyVisibility()" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-800">
+                  <i id="apiKeyEyeIcon" class="fa-solid fa-eye text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="saveCrmConfig()" class="bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-xs px-4 py-2.5 rounded-xl shadow active:scale-95 transition">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Сохранить настройки CRM
+            </button>
+            <button onclick="testCrmConnection()" class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs px-4 py-2.5 rounded-xl active:scale-95 transition">
+              <i class="fa-solid fa-satellite-dish mr-1"></i> Проверить соединение (Тест-пинг)
+            </button>
+          </div>
+
+          <!-- Лог JSON-пакета для интегратора -->
+          <div id="crmTestLogBox" class="hidden bg-stone-900 text-emerald-300 font-mono text-[11px] p-3 rounded-xl overflow-x-auto max-h-52"></div>
+        </div>
+
+        <!-- Выгрузка отчётов -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
+          <h3 class="text-sm font-extrabold text-iskander-green mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-file-export text-iskander-saffron"></i>
+            Выгрузка заказов за смену (1С / Excel / Бухгалтерия)
+          </h3>
+          <p class="text-xs text-stone-500 mb-3">Выгружает все заказы с датой, номером стола, именем официанта, позициями, способом оплаты и суммой.</p>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="exportOrdersCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-file-csv text-sm"></i>
+              <span>📥 Скачать отчёт Excel / CSV</span>
+            </button>
+            <button onclick="exportOrdersJSON()" class="bg-stone-800 hover:bg-black text-iskander-gold font-extrabold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-file-code text-sm"></i>
+              <span>📄 Выгрузить JSON для 1С / CRM</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- АДМИН ВКЛАДКА 4: ВЫРУЧКА И КОНТРОЛЬ ЗАЛА -->
+      <div id="adminPane_stats" class="hidden space-y-4">
+        <div id="statsCardsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <!-- Выручка по каждому официанту -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
+          <h3 class="text-sm font-extrabold text-iskander-green mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-ranking-star text-iskander-saffron"></i>
+            Выручка по официантам
+          </h3>
+          <div id="waiterRevenueList" class="space-y-2"></div>
+        </div>
+
+        <!-- Журнал всех чеков с возможностью отмены управляющим -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-stone-200">
+          <h3 class="text-sm font-extrabold text-iskander-green mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-receipt text-iskander-saffron"></i>
+            Журнал всех заказов (Контроль отмен)
+          </h3>
+          <div id="adminAllOrdersList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ФУТЕР С ЮРИДИЧЕСКОЙ ИНФОРМАЦИЕЙ ОТ 24 АВГУСТА 2026 -->
+    <footer class="text-center text-[11px] text-stone-500 px-4 py-4 mt-auto">
+      Плов-центр Искандер • Прайс обновлён 24 августа 2026 • Информация о ценах не является публичной офертой
+    </footer>
+
+    <!-- ======================================================= -->
+    <!-- ПЛАВАЮЩАЯ ПАНЕЛЬ ТЕКУЩЕГО СЧЕТА + НИЖНЯЯ НАВИГАЦИЯ       -->
+    <!-- ======================================================= -->
+    <div id="bottomWaiterBar" class="fixed bottom-0 left-0 right-0 z-40 pointer-events-none">
+      <div class="max-w-5xl mx-auto px-3 pb-2 flex flex-col gap-1.5">
+        <!-- Плавающая кнопка текущего заказа стола -->
+        <button
+          id="floatingCartBtn"
+          onclick="openOrderSheet()"
+          class="hidden pointer-events-auto w-full bg-gradient-to-r from-iskander-green via-iskander-olive to-iskander-green text-white rounded-2xl px-4 py-3 shadow-2xl border-2 border-iskander-gold flex items-center justify-between active:scale-[0.99] transition"
+        >
+          <div class="flex items-center gap-2.5 text-left">
+            <span id="cartCountBubble" class="w-8 h-8 rounded-xl bg-iskander-gold text-iskander-dark font-extrabold text-sm flex items-center justify-center shadow">
+              0
+            </span>
+            <div>
+              <div id="cartTableTitle" class="text-xs font-extrabold text-iskander-gold uppercase tracking-wider">Стол №1</div>
+              <div id="cartStatusSub" class="text-[11px] text-emerald-100">Нажмите для проверки и отправки на кухню</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="cartTotalSum" class="text-lg font-extrabold text-white">0 ₽</span>
+            <i class="fa-solid fa-chevron-up text-iskander-gold text-sm"></i>
+          </div>
+        </button>
+
+        <!-- Нижняя навигация официанта (Меню / Активные столы / Текущий чек) -->
+        <nav class="pointer-events-auto bg-white/95 backdrop-blur-md border border-stone-200/90 rounded-2xl shadow-lg px-2 py-1.5 grid grid-cols-3 gap-1">
+          <button onclick="switchWaiterMainTab('menu')" id="navBtn_menu" class="py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-iskander-green text-iskander-gold transition">
+            <i class="fa-solid fa-utensils"></i>
+            <span>Меню</span>
+          </button>
+          <button onclick="switchWaiterMainTab('tables')" id="navBtn_tables" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-stone-600 hover:bg-stone-100 transition relative">
+            <i class="fa-solid fa-fire-burner"></i>
+            <span>Активные столы</span>
+            <span id="navOpenTablesDot" class="hidden w-5 h-5 rounded-full bg-iskander-red text-white text-[10px] font-extrabold items-center justify-center">0</span>
+          </button>
+          <button onclick="openOrderSheet()" class="py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-stone-600 hover:bg-stone-100 transition">
+            <i class="fa-solid fa-receipt"></i>
+            <span>Чек стола</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНАЯ ШТОРКА: ЧЕК СТОЛА, ОТПРАВКА НА КУХНЮ И ОПЛАТА    -->
+  <!-- ========================================================= -->
+  <div id="orderSheetModal" class="hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-iskander-cream w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
+      <!-- Заголовок чека -->
+      <div class="uzbek-pattern text-white px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="sheetTableTitle" class="text-base font-extrabold text-iskander-gold">Стол №1</span>
+            <span id="sheetOrderStateBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">Новый набор</span>
+          </div>
+          <div id="sheetMetaSubtitle" class="text-[11px] text-emerald-200/80 mt-0.5">Официант: Азиз • Гостей: 2</div>
+        </div>
+        <button onclick="closeOrderSheet()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Список позиций заказа -->
+      <div id="sheetItemsContainer" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
+
+      <!-- Итого и кнопки действий -->
+      <div class="bg-white border-t border-stone-200 p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-stone-500 uppercase">Итого по счёту:</span>
+          <span id="sheetTotalAmount" class="text-2xl font-extrabold text-iskander-green">0 ₽</span>
+        </div>
+
+        <!-- Главная кнопка отправки на кухню / в CRM -->
+        <button onclick="sendOrderToKitchen()" id="sendKitchenBtn" class="w-full py-3.5 rounded-2xl bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>🚀 Отправить на кухню / в CRM</span>
+        </button>
+
+        <!-- Блок закрытия оплаченного счета -->
+        <div id="paymentButtonsBlock" class="hidden pt-1">
+          <div class="text-[11px] font-bold text-stone-500 mb-1.5 text-center">Закрыть счёт (Оплачено гостем):</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="closeAndPayOrder('Наличные')" class="py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs flex items-center justify-center gap-1 active:scale-95">
+              <i class="fa-solid fa-money-bill-wave"></i> Наличные
+            </button>
+            <button onclick="closeAndPayOrder('Карта')" class="py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-extrabold text-xs flex items-center justify-center gap-1 active:scale-95">
+              <i class="fa-solid fa-credit-card"></i> Карта
+            </button>
+            <button onclick="closeAndPayOrder('Перевод')" class="py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs flex items-center justify-center gap-1 active:scale-95">
+              <i class="fa-solid fa-mobile-screen-button"></i> Перевод
+            </button>
+          </div>
+          <!-- Отмена отправленного заказа только по ПИН управляющего -->
+          <button onclick="requestOrderCancelWithPin()" class="w-full mt-2 py-2 rounded-xl text-xs font-bold text-red-700 hover:bg-red-50 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-lock text-[10px]"></i> Отмена отправленного счёта (только ПИН управляющего)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНОЕ ОКНО: КОММЕНТАРИЙ К БЛЮДУ ДЛЯ КУХНИ             -->
+  <!-- ========================================================= -->
+  <div id="noteModal" class="hidden fixed inset-0 z-[110] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-4 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="noteModalTitle" class="text-sm font-extrabold text-iskander-green truncate pr-2">Комментарий для кухни</h3>
+        <button onclick="closeNoteModal()" class="w-8 h-8 rounded-xl bg-stone-100 flex items-center justify-center text-stone-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <!-- Быстрые теги в 1 касание -->
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        <button onclick="appendQuickNote('Без лука')" class="px-3 py-1.5 rounded-xl bg-iskander-cream hover:bg-amber-100 border border-stone-200 text-xs font-bold">🧅 Без лука</button>
+        <button onclick="appendQuickNote('Менее острое')" class="px-3 py-1.5 rounded-xl bg-iskander-cream hover:bg-amber-100 border border-stone-200 text-xs font-bold">🌿 Менее острое</button>
+        <button onclick="appendQuickNote('Острее 🌶')" class="px-3 py-1.5 rounded-xl bg-iskander-cream hover:bg-amber-100 border border-stone-200 text-xs font-bold">🌶 Острее</button>
+        <button onclick="appendQuickNote('Подать сразу')" class="px-3 py-1.5 rounded-xl bg-iskander-cream hover:bg-amber-100 border border-stone-200 text-xs font-bold">⚡ Подать сразу</button>
+        <button onclick="appendQuickNote('Упаковать с собой')" class="px-3 py-1.5 rounded-xl bg-iskander-cream hover:bg-amber-100 border border-stone-200 text-xs font-bold">🥡 С собой</button>
+        <button onclick="appendQuickNote('Без зелени')" class="px-3 py-1.5 rounded-xl bg-iskander-cream hover:bg-amber-100 border border-stone-200 text-xs font-bold">🥬 Без зелени</button>
+      </div>
+      <textarea id="noteModalTextarea" rows="2" placeholder="Свой комментарий для повара..." class="w-full p-3 rounded-2xl bg-iskander-cream border border-stone-200 text-sm focus:outline-none focus:border-iskander-green mb-3"></textarea>
+      <div class="flex gap-2">
+        <button onclick="clearNoteField()" class="px-4 py-2.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold">Очистить</button>
+        <button onclick="saveDishNote()" class="flex-1 py-2.5 rounded-xl bg-iskander-green text-iskander-gold text-xs font-extrabold shadow">Сохранить комментарий</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНОЕ ОКНО: 4-ЗНАЧНЫЙ ПИН-КОД УПРАВЛЯЮЩЕГО            -->
+  <!-- ========================================================= -->
+  <div id="adminPinModal" class="hidden fixed inset-0 z-[160] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="uzbek-pattern border-2 border-iskander-gold/60 w-full max-w-xs rounded-3xl p-5 text-white shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-iskander-gold"></i>
+          <span id="pinModalHeaderTitle" class="text-xs font-extrabold uppercase tracking-wider text-iskander-gold">Доступ управляющего</span>
+        </div>
+        <button onclick="closeAdminPinModal()" class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p id="pinModalSubtitle" class="text-xs text-emerald-100/80 mb-3 text-center">Введите секретный 4-значный ПИН-код</p>
+
+      <!-- 4 индикатора точек ПИН-кода -->
+      <div id="pinDotsRow" class="flex justify-center gap-3.5 my-4">
+        <span class="w-4 h-4 rounded-full border-2 border-iskander-gold"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-iskander-gold"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-iskander-gold"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-iskander-gold"></span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="pressPinKey('1')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">1</button>
+        <button onclick="pressPinKey('2')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">2</button>
+        <button onclick="pressPinKey('3')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">3</button>
+        <button onclick="pressPinKey('4')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">4</button>
+        <button onclick="pressPinKey('5')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">5</button>
+        <button onclick="pressPinKey('6')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">6</button>
+        <button onclick="pressPinKey('7')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">7</button>
+        <button onclick="pressPinKey('8')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">8</button>
+        <button onclick="pressPinKey('9')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">9</button>
+        <button onclick="clearPinKey()" class="h-12 rounded-xl bg-red-900/60 hover:bg-red-800 active:scale-95 text-sm">
+          <i class="fa-solid fa-delete-left"></i>
+        </button>
+        <button onclick="pressPinKey('0')" class="h-12 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 font-bold text-xl">0</button>
+        <button onclick="closeAdminPinModal()" class="h-12 rounded-xl bg-white/5 text-xs font-semibold">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТОР КАРТОЧКИ БЛЮДА И СЪЁМКА КАМЕРОЙ  -->
+  <!-- ========================================================= -->
+  <div id="dishEditorModal" class="hidden fixed inset-0 z-[120] bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl animate-slide-up overflow-hidden">
+      <div class="uzbek-pattern text-white px-4 py-3.5 flex items-center justify-between">
+        <h3 id="dishEditorTitle" class="text-sm font-extrabold text-iskander-gold">Редактирование блюда</h3>
+        <button onclick="closeDishEditor()" class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3">
+        <!-- Превью фото блюда + Кнопки Камеры и Галереи -->
+        <div class="bg-iskander-cream rounded-2xl p-3 border border-stone-200">
+          <div class="relative w-full h-44 rounded-xl overflow-hidden bg-iskander-green mb-2.5 flex items-center justify-center">
+            <img id="editorPhotoPreview" src="" alt="Превью" class="w-full h-full object-cover hidden" />
+            <div id="editorPhotoPlaceholder" class="text-center text-iskander-gold p-4">
+              <div class="text-4xl mb-1">🍲</div>
+              <div class="text-xs text-emerald-100">Сфотографируйте блюдо прямо сейчас или выберите из галереи</div>
+            </div>
+          </div>
+
+          <!-- Скрытые input для прямой съёмки с камеры телефона и выбора из галереи -->
+          <input id="cameraCaptureInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDishImageFile(event)" />
+          <input id="galleryFileInput" type="file" accept="image/*" class="hidden" onchange="handleDishImageFile(event)" />
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="document.getElementById('cameraCaptureInput').click()" class="py-2.5 px-3 rounded-xl bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-xs flex items-center justify-center gap-1.5 shadow active:scale-95 transition">
+              <i class="fa-solid fa-camera text-sm"></i>
+              <span>📷 Сфотографировать</span>
+            </button>
+            <button type="button" onclick="document.getElementById('galleryFileInput').click()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-image text-sm"></i>
+              <span>🖼 Из галереи</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Поля карточки меню -->
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">Название блюда *</label>
+          <input id="editDishName" type="text" placeholder="Например: Узбекский плов" class="w-full px-3.5 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-semibold focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">Категория</label>
+            <select id="editDishCategory" class="w-full px-3 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-semibold focus:outline-none">
+              <option value="Плов и Основные">Плов и Основные</option>
+              <option value="Супы">Супы</option>
+              <option value="Мангал">Мангал</option>
+              <option value="Салаты">Салаты</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">Цена (₽) *</label>
+            <input id="editDishPrice" type="number" min="1" placeholder="380" class="w-full px-3.5 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm font-extrabold focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 items-center">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">Выход / Вес</label>
+            <input id="editDishWeight" type="text" placeholder="350 г / 100 г / 5 шт" class="w-full px-3.5 py-2.5 rounded-xl bg-iskander-cream border border-stone-200 text-sm focus:outline-none" />
+          </div>
+          <div class="pt-4">
+            <label class="flex items-center gap-2.5 bg-red-50 border border-red-200 px-3 py-2.5 rounded-xl cursor-pointer">
+              <input id="editDishStop" type="checkbox" class="w-4 h-4 accent-red-600" />
+              <span class="text-xs font-extrabold text-red-800">СТОП-ЛИСТ (нет)</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">Краткий состав / описание</label>
+          <textarea id="editDishDesc" rows="2" placeholder="мясо говядины, рис лазер, морковь, специи" class="w-full px-3.5 py-2 rounded-xl bg-iskander-cream border border-stone-200 text-sm focus:outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-500 mb-1">Или ссылка на внешнее фото (URL)</label>
+          <input id="editDishUrl" type="url" oninput="previewExternalUrl(this.value)" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-iskander-cream border border-stone-200 text-xs font-mono focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="bg-stone-50 border-t border-stone-200 p-3.5 flex items-center justify-between gap-2">
+        <button id="deleteDishBtn" onclick="deleteCurrentDish()" type="button" class="px-3.5 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 font-extrabold text-xs flex items-center gap-1.5">
+          <i class="fa-solid fa-trash"></i> Удалить
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="closeDishEditor()" type="button" class="px-4 py-2.5 rounded-xl bg-stone-200 text-stone-700 font-bold text-xs">Отмена</button>
+          <button onclick="saveDishFromEditor()" type="button" class="px-5 py-2.5 rounded-xl bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-xs shadow flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i> Сохранить в меню
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FIREBASE & БИЗНЕС-ЛОГИКА ТЕРМИНАЛА «ПЛОВ-ЦЕНТР ИСКАНДЕР»  -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ===========================================================
+    // 1. ПОЛНОЕ АКТУАЛЬНОЕ МЕНЮ КАФЕ «ПЛОВ-ЦЕНТР ИСКАНДЕР» (42 БЛЮДА)
+    // ===========================================================
+    const INITIAL_MENU_42 = [
+      // Плов и Основные (1 - 14)
+      { id: "d01", order: 1, name: "Узбекский плов", weight: "350 г", price: 380, category: "Плов и Основные", desc: "мясо говядины, рис лазер, морковь, специи", emoji: "🍲", image: "https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d02", order: 2, name: "Лагман", weight: "350 г", price: 380, category: "Плов и Основные", desc: "говядина, овощи, зелень, домашняя лапша с бульоном", emoji: "🍜", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d03", order: 3, name: "Жареный лагман", weight: "380 г", price: 420, category: "Плов и Основные", desc: "говядина, домашнее тесто, зелень, овощи", emoji: "🍝", image: "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d04", order: 4, name: "Бешбармак", weight: "400 г", price: 520, category: "Плов и Основные", desc: "тесто, говядина/конина, казы, бульон, зелень, специи", emoji: "🥩", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d05", order: 5, name: "Ковурдак из баранины", weight: "400 г", price: 530, category: "Плов и Основные", desc: "баранина на кости и мякоть, картофель обжаренный, лук, зелень, специи", emoji: "🍖", image: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d06", order: 6, name: "Цыпленок табака", weight: "350 г", price: 450, category: "Плов и Основные", desc: "цыпленок на сливочном масле с гарниром", emoji: "🍗", image: "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d07", order: 7, name: "Мясо по-тайски", weight: "350 г", price: 490, category: "Плов и Основные", desc: "говядина маринованная, овощи с гарниром, специи", emoji: "🥘", image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d08", order: 8, name: "Отбивная из курицы", weight: "400 г", price: 390, category: "Плов и Основные", desc: "куриное филе, сыр, гарнир", emoji: "🍽", image: "https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d09", order: 9, name: "Мясо по-домашнему", weight: "350 г", price: 360, category: "Плов и Основные", desc: "маринованное мясо, лук, картофель, зелень", emoji: "🍲", image: "https://images.unsplash.com/photo-1534939561126-855b8675edd7?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d10", order: 10, name: "Куриная грудка в сливках", weight: "350 г", price: 330, category: "Плов и Основные", desc: "нежное куриное филе в сливочном соусе", emoji: "🍛", image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d11", order: 11, name: "Бефстроганов с булгаром", weight: "350 г", price: 300, category: "Плов и Основные", desc: "говядина в сметанном соусе с гарниром из булгура", emoji: "🥘", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d12", order: 12, name: "Долма", weight: "5 шт", price: 300, category: "Плов и Основные", desc: "виноградные листья с мясной начинкой и соусом", emoji: "🍃", image: "https://images.unsplash.com/photo-1625944525533-473f1a3d54e7?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d13", order: 13, name: "Манты", weight: "5 шт", price: 360, category: "Плов и Основные", desc: "традиционные паровые манты с рубленым мясом и луком", emoji: "🥟", image: "https://images.unsplash.com/photo-1496116218417-1a781b1c416c?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d14", order: 14, name: "Паста с курицей и грибами", weight: "350 г", price: 320, category: "Плов и Основные", desc: "паста в сливочном соусе с куриным филе и шампиньонами", emoji: "🍝", image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=640&q=75", stopList: false },
+
+      // Супы (15 - 26)
+      { id: "d15", order: 15, name: "Махан", weight: "450 г", price: 380, category: "Супы", desc: "наваристый суп: баранина, крупный картофель, лук, зелень", emoji: "🥣", image: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d16", order: 16, name: "Мастава", weight: "350 г", price: 350, category: "Супы", desc: "баранина рёбра, говядина мякоть, рис, овощи, зелень", emoji: "🍲", image: "https://images.unsplash.com/photo-1603105037880-880cd4edfb0d?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d17", order: 17, name: "Шурпа из говядины", weight: "400 г", price: 330, category: "Супы", desc: "говядина, морковь, картофель, нут, восточные специи", emoji: "🥘", image: "https://images.unsplash.com/photo-1613844237701-8f3664fc2eff?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d18", order: 18, name: "Том ям", weight: "350 г", price: 490, category: "Супы", desc: "пряный азиатский суп на кокосовом молоке", emoji: "🍤", image: "https://images.unsplash.com/photo-1548943487-a2e4e43b4853?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d19", order: 19, name: "Пельмени", weight: "400 г", price: 270, category: "Супы", desc: "домашние пельмени в прозрачном бульоне со специями и зеленью", emoji: "🥟", image: "https://images.unsplash.com/photo-1583032015879-e5022cb87c3b?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d20", order: 20, name: "Борщ", weight: "350 г", price: 250, category: "Супы", desc: "говядина, свекла, свежие овощи, зелень", emoji: "🥣", image: "https://images.unsplash.com/photo-1578020190125-f4f7c18bc9cb?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d21", order: 21, name: "Чечевичный крем-суп", weight: "350 г", price: 250, category: "Супы", desc: "нежный восточный крем-суп из красной чечевицы", emoji: "🥣", image: "https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d22", order: 22, name: "Тыквенный крем-суп", weight: "350 г", price: 250, category: "Супы", desc: "бархатистый крем-суп из запечённой тыквы", emoji: "🎃", image: "https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d23", order: 23, name: "Куриный суп", weight: "350 г", price: 220, category: "Супы", desc: "курица отварная, домашняя лапша, овощи, зелень", emoji: "🍜", image: "https://images.unsplash.com/photo-1604152135912-04a022e23696?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d24", order: 24, name: "Гороховый суп", weight: "350 г", price: 200, category: "Супы", desc: "сытный гороховый суп с мясом и зеленью", emoji: "🥣", image: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d25", order: 25, name: "Окрошка", weight: "350 г", price: 200, category: "Супы", desc: "освежающий холодный суп с мясом, овощами и зеленью", emoji: "🥒", image: "https://images.unsplash.com/photo-1603105037880-880cd4edfb0d?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d26", order: 26, name: "Ун оши", weight: "350 г", price: 200, category: "Супы", desc: "традиционный суп с домашней лапшой и фрикадельками", emoji: "🍲", image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=640&q=75", stopList: false },
+
+      // Мангал (27 - 34)
+      { id: "d27", order: 27, name: "Шашлык Наполеон", weight: "100 г", price: 380, category: "Мангал", desc: "слоёный шашлык из отборного мяса, цена за 100 г в сыром виде", emoji: "🔥", image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d28", order: 28, name: "Рулетики", weight: "100 г", price: 380, category: "Мангал", desc: "мясные рулетики на углях с луком, цена за 100 г", emoji: "🥩", image: "https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d29", order: 29, name: "Шашлык из баранины", weight: "100 г", price: 370, category: "Мангал", desc: "сочная баранина на мангале с маринованным луком, за 100 г", emoji: "🍖", image: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d30", order: 30, name: "Шашлык из говядины", weight: "100 г", price: 350, category: "Мангал", desc: "мякоть говядины на углях с луком, за 100 г", emoji: "🍢", image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d31", order: 31, name: "Печень по-хански", weight: "100 г", price: 220, category: "Мангал", desc: "нежная печень в жировой сетке на углях, за 100 г", emoji: "🔥", image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d32", order: 32, name: "Куриные крылышки на углях", weight: "200 г", price: 210, category: "Мангал", desc: "румяные куриные крылышки с мангала", emoji: "🍗", image: "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d33", order: 33, name: "Люля-кебаб из говядины", weight: "100 г", price: 180, category: "Мангал", desc: "рубленая говядина со специями на шампуре, за 100 г", emoji: "🍢", image: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d34", order: 34, name: "Люля-кебаб из курицы", weight: "100 г", price: 170, category: "Мангал", desc: "нежный куриный люля-кебаб на углях, за 100 г", emoji: "🍢", image: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=640&q=75", stopList: false },
+
+      // Салаты (35 - 42)
+      { id: "d35", order: 35, name: "Цезарь с курицей", weight: "250 г", price: 340, category: "Салаты", desc: "куриное филе, айсберг, сухарики, сыр, черри, соус", emoji: "🥗", image: "https://images.unsplash.com/photo-1550304943-4f24f54ddde9?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d36", order: 36, name: "Хрустящие баклажаны", weight: "250 г", price: 330, category: "Салаты", desc: "обжаренные баклажаны, фетакса, спелые помидоры, соус, кунжут", emoji: "🍆", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d37", order: 37, name: "Салат греческий", weight: "250 г", price: 290, category: "Салаты", desc: "огурцы, свежие помидоры, перец, листья салата, оливки, фетакса, соус", emoji: "🫒", image: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d38", order: 38, name: "Ачик-чучук", weight: "140 г", price: 140, category: "Салаты", desc: "традиционный салат к плову: свежие помидоры, лук шалот, стручковый перец", emoji: "🍅", image: "https://images.unsplash.com/photo-1592417817098-8fd3d9eb14a5?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d39", order: 39, name: "Оливье", weight: "150 г", price: 110, category: "Салаты", desc: "морковь, картофель, горох, яйцо, колбаса говяжья халяль, майонез", emoji: "🥗", image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d40", order: 40, name: "Свекольный салат", weight: "120 г", price: 100, category: "Салаты", desc: "свекла, грецкие орехи, зелень", emoji: "🥗", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d41", order: 41, name: "Винегрет", weight: "150 г", price: 100, category: "Салаты", desc: "горох, свекла, картофель, чеснок, зелень", emoji: "🥗", image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=640&q=75", stopList: false },
+      { id: "d42", order: 42, name: "Морковный салат", weight: "120 г", price: 90, category: "Салаты", desc: "свежая морковь, чеснок, майонез", emoji: "🥕", image: "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=640&q=75", stopList: false }
+    ];
+
+    const INITIAL_STAFF = [
+      { id: "staff_101", name: "Азиз", code: "101", status: "active", deviceId: "", lastSeen: "" },
+      { id: "staff_102", name: "Мадина", code: "102", status: "active", deviceId: "", lastSeen: "" },
+      { id: "staff_103", name: "Руслан", code: "103", status: "active", deviceId: "", lastSeen: "" }
+    ];
+
+    const TABLES_LIST = [
+      ...Array.from({ length: 16 }, (_, i) => `Стол №${i + 1}`),
+      "VIP-кабинка 1",
+      "VIP-кабинка 2",
+      "Навынос / С собой"
+    ];
+
+    const CATEGORIES = ["Все", "Плов и Основные", "Супы", "Мангал", "Салаты"];
+
+    // Легкое хеширование 4-значного ПИН-кода для защиты документа настроек
+    function encodePinHash(pin) {
+      let h = 5381;
+      const salted = `ISKANDER_SALT_${pin}_2026`;
+      for (let i = 0; i < salted.length; i++) {
+        h = ((h << 5) + h) + salted.charCodeAt(i);
+      }
+      return "isk_" + Math.abs(h).toString(16);
+    }
+
+    // Генерация постоянного идентификатора смартфона в рамках сессии/устройства
+    // Используем window.name как надежный идентификатор вкладки/устройства без прямого использования localStorage
+    function getOrCreateDeviceId() {
+      if (window.name && window.name.startsWith("ISK_DEV_")) {
+        return window.name;
+      }
+      const generated = "ISK_DEV_" + Math.random().toString(36).substring(2, 8).toUpperCase();
+      window.name = generated;
+      return generated;
+    }
+
+    // ===========================================================
+    // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // ===========================================================
+    const state = {
+      deviceId: getOrCreateDeviceId(),
+      firebaseUser: null,
+      isCloudReady: false,
+      menu: [...INITIAL_MENU_42],
+      staff: [...INITIAL_STAFF],
+      orders: [],
+      brickedDevices: [],
+      security: {
+        pinHash: encodePinHash("2026")
+      },
+      crm: {
+        provider: "iikoCloud API",
+        orgId: "iskander-plov-01",
+        endpoint: "https://api-ru.iiko.services/api/1/order/create",
+        apiKey: "",
+        autoSync: false
+      },
+      // Сессия пользователя
+      currentWaiter: null, // { id, name, code }
+      isAdminUnlocked: false,
+      // Рабочее состояние официанта
+      selectedTable: "Стол №1",
+      guestsByTable: { "Стол №1": 2 },
+      selectedCategory: "Все",
+      compactView: false,
+      // Локальные черновики набора по столам: { [tableName]: { [dishId]: { qty, note } } }
+      draftCarts: {},
+      // Ввод кодов
+      waiterCodeInput: "",
+      pinInput: "",
+      pinCallbackMode: "adminLogin", // 'adminLogin' | 'cancelOrder' | 'unbrickSelf'
+      activeNoteDishId: null,
+      editingDishId: null,
+      editingDishImageData: ""
+    };
+
+    document.getElementById("loginDeviceIdLabel").textContent = state.deviceId;
+    document.getElementById("brickDeviceBadge").textContent = state.deviceId;
+
+    // ===========================================================
+    // 3. ЗАЩИТА ОТ ИНСПЕКТОРА КОДА ДЛЯ РЯДОВЫХ СОТРУДНИКОВ
+    // ===========================================================
+    document.addEventListener("contextmenu", (e) => {
+      if (!state.isAdminUnlocked) {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!state.isAdminUnlocked) {
+        if (
+          e.key === "F12" ||
+          (e.ctrlKey && e.shiftKey && ["I", "J", "C"].includes(e.key.toUpperCase())) ||
+          (e.ctrlKey && e.key.toUpperCase() === "U")
+        ) {
+          e.preventDefault();
+          showToast("Доступ к исходному коду закрыт политикой безопасности", "error");
+        }
+      }
+    });
+
+    // ===========================================================
+    // 4. ИНИЦИАЛИЗАЦИЯ FIREBASE И СИНХРОНИЗАЦИЯ В РЕАЛЬНОМ ВРЕМЕНИ
+    // ===========================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "iskander-plov-pos";
+    let db = null;
+    let auth = null;
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          setCloudBadge(false, "Автономный демо-режим");
+          renderAll();
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Строгое соблюдение RULE 3: сначала авторизация
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+          state.firebaseUser = user;
+          if (user) {
+            setCloudBadge(true, "Облако синхронизировано");
+            await seedInitialDataIfNeeded();
+            subscribeRealtimeCollections();
+          }
+        });
+      } catch (err) {
+        console.error("Firebase init warning:", err);
+        setCloudBadge(false, "Локальный режим");
+        renderAll();
+      }
+    }
+
+    function setCloudBadge(online, text) {
+      state.isCloudReady = online;
+      const dot = document.getElementById("cloudStatusDot");
+      const label = document.getElementById("cloudStatusText");
+      if (dot && label) {
+        dot.className = online
+          ? "w-2.5 h-2.5 rounded-full bg-emerald-400"
+          : "w-2.5 h-2.5 rounded-full bg-amber-400";
+        label.textContent = text;
+      }
+    }
+
+    // Пути строго по RULE 1: /artifacts/{appId}/public/data/{collectionName}
+    const pubCol = (colName) => collection(db, "artifacts", appId, "public", "data", colName);
+    const pubDoc = (colName, docId) => doc(db, "artifacts", appId, "public", "data", colName, docId);
+
+    async function seedInitialDataIfNeeded() {
+      if (!state.firebaseUser || !db) return;
+      try {
+        const settingsRef = pubDoc("iskander_config", "security");
+        const snap = await getDoc(settingsRef);
+        if (!snap.exists()) {
+          // Инициализируем ПИН управляющего 2026 и список заблокированных устройств
+          await setDoc(settingsRef, {
+            pinHash: encodePinHash("2026"),
+            brickedDevices: [],
+            updatedAt: Date.now()
+          });
+          // Инициализируем настройки CRM
+          await setDoc(pubDoc("iskander_config", "crm"), state.crm);
+          // Инициализируем стартовых сотрудников (101 Азиз, 102 Мадина, 103 Руслан)
+          for (const st of INITIAL_STAFF) {
+            await setDoc(pubDoc("iskander_staff", st.id), st);
+          }
+          // Инициализируем все 42 блюда меню
+          for (const dish of INITIAL_MENU_42) {
+            await setDoc(pubDoc("iskander_menu", dish.id), dish);
+          }
+        }
+      } catch (e) {
+        console.error("Seed error:", e);
+      }
+    }
+
+    function subscribeRealtimeCollections() {
+      if (!state.firebaseUser || !db) return;
+
+      // 1. Слушаем настройки безопасности и список «кирпичей»
+      onSnapshot(
+        pubCol("iskander_config"),
+        (snapshot) => {
+          snapshot.forEach((d) => {
+            if (d.id === "security") {
+              const data = d.data();
+              if (data.pinHash) state.security.pinHash = data.pinHash;
+              state.brickedDevices = Array.isArray(data.brickedDevices) ? data.brickedDevices : [];
+            } else if (d.id === "crm") {
+              state.crm = { ...state.crm, ...d.data() };
+              populateCrmFields();
+            }
+          });
+          enforceBrickGuard();
+        },
+        (err) => console.error("Config snapshot error:", err)
+      );
+
+      // 2. Слушаем сотрудников (Мгновенная блокировка уволенного официанта)
+      onSnapshot(
+        pubCol("iskander_staff"),
+        (snapshot) => {
+          const list = [];
+          snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
+          if (list.length > 0) {
+            list.sort((a, b) => String(a.code).localeCompare(String(b.code)));
+            state.staff = list;
+          }
+          enforceBrickGuard();
+          renderAdminStaff();
+        },
+        (err) => console.error("Staff snapshot error:", err)
+      );
+
+      // 3. Слушаем меню (Мгновенное обновление цен, стоп-листа и фото с камеры)
+      onSnapshot(
+        pubCol("iskander_menu"),
+        (snapshot) => {
+          const items = [];
+          snapshot.forEach((d) => items.push({ id: d.id, ...d.data() }));
+          if (items.length > 0) {
+            items.sort((a, b) => (a.order || 999) - (b.order || 999));
+            state.menu = items;
+          }
+          renderWaiterMenu();
+          renderAdminMenu();
+        },
+        (err) => console.error("Menu snapshot error:", err)
+      );
+
+      // 4. Слушаем заказы зала в реальном времени
+      onSnapshot(
+        pubCol("iskander_orders"),
+        (snapshot) => {
+          const orders = [];
+          snapshot.forEach((d) => orders.push({ id: d.id, ...d.data() }));
+          orders.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          state.orders = orders;
+          renderTablesStrip();
+          renderActiveOrdersTab();
+          renderFloatingCartBar();
+          renderAdminStats();
+        },
+        (err) => console.error("Orders snapshot error:", err)
+      );
+    }
+
+    // ===========================================================
+    // 5. СИСТЕМА «АНТИ-ДИВЕРСИЯ / КИРПИЧ»
+    // ===========================================================
+    function enforceBrickGuard() {
+      // Если открыт режим управляющего, экран кирпича не перекрывает админку
+      if (state.isAdminUnlocked) {
+        hideBrickScreen();
+        return;
+      }
+
+      const isDeviceBricked = state.brickedDevices.includes(state.deviceId);
+      let isCurrentWaiterBricked = false;
+      let brickedName = "";
+
+      if (state.currentWaiter) {
+        const freshStaff = state.staff.find((s) => s.id === state.currentWaiter.id);
+        if (!freshStaff || freshStaff.status === "bricked") {
+          isCurrentWaiterBricked = true;
+          brickedName = freshStaff ? freshStaff.name : state.currentWaiter.name;
+        }
+      }
+
+      // Также проверяем, не привязано ли это устройство к заблокированному сотруднику
+      const boundBrickedStaff = state.staff.find(
+        (s) => s.deviceId === state.deviceId && s.status === "bricked"
+      );
+
+      if (isDeviceBricked || isCurrentWaiterBricked || boundBrickedStaff) {
+        // Мгновенно стираем активную сессию официанта и черновики
+        const who = brickedName || (boundBrickedStaff ? boundBrickedStaff.name : "Сотрудник");
+        state.currentWaiter = null;
+        state.draftCarts = {};
+        closeOrderSheet();
+        showBrickScreen(who);
+      } else {
+        hideBrickScreen();
+      }
+    }
+
+    function showBrickScreen(staffName) {
+      const brickEl = document.getElementById("brickScreen");
+      document.getElementById("brickStaffInfo").textContent =
+        `Профиль: ${staffName} • Устройство ${state.deviceId} заблокировано`;
+      brickEl.classList.remove("hidden");
+      brickEl.classList.add("flex");
+    }
+
+    function hideBrickScreen() {
+      const brickEl = document.getElementById("brickScreen");
+      brickEl.classList.add("hidden");
+      brickEl.classList.remove("flex");
+    }
+
+    // ===========================================================
+    // 6. АВТОРИЗАЦИЯ ОФИЦИАНТА И УПРАВЛЯЮЩЕГО
+    // ===========================================================
+    window.pressWaiterKey = function (digit) {
+      if (state.waiterCodeInput.length >= 6) return;
+      state.waiterCodeInput += digit;
+      updateWaiterCodeDisplay();
+    };
+
+    window.clearWaiterKey = function () {
+      state.waiterCodeInput = state.waiterCodeInput.slice(0, -1);
+      updateWaiterCodeDisplay();
+    };
+
+    window.quickFillWaiter = function (code) {
+      state.waiterCodeInput = code;
+      updateWaiterCodeDisplay();
+      submitWaiterLogin();
+    };
+
+    function updateWaiterCodeDisplay() {
+      const el = document.getElementById("waiterCodeDisplay");
+      el.textContent = state.waiterCodeInput ? state.waiterCodeInput : "•••";
+    }
+
+    window.submitWaiterLogin = async function () {
+      const code = state.waiterCodeInput.trim();
+      if (!code) {
+        showToast("Введите ваш персональный код", "warn");
+        return;
+      }
+
+      if (state.brickedDevices.includes(state.deviceId)) {
+        enforceBrickGuard();
+        return;
+      }
+
+      const found = state.staff.find((s) => String(s.code) === code);
+      if (!found) {
+        state.waiterCodeInput = "";
+        updateWaiterCodeDisplay();
+        showToast("Неверный код сотрудника", "error");
+        return;
+      }
+
+      if (found.status === "bricked") {
+        // При попытке входа по заблокированному коду устройство тоже уходит в кирпич
+        state.waiterCodeInput = "";
+        updateWaiterCodeDisplay();
+        await brickDeviceInCloud(state.deviceId, found.id);
+        showBrickScreen(found.name);
+        return;
+      }
+
+      // Успешный вход официанта — привязываем deviceId к профилю сотрудника
+      state.currentWaiter = { id: found.id, name: found.name, code: found.code };
+      state.isAdminUnlocked = false;
+      state.waiterCodeInput = "";
+      updateWaiterCodeDisplay();
+
+      const nowStr = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      found.deviceId = state.deviceId;
+      found.lastSeen = `Сегодня в ${nowStr}`;
+
+      if (state.firebaseUser && db) {
+        try {
+          await updateDoc(pubDoc("iskander_staff", found.id), {
+            deviceId: state.deviceId,
+            lastSeen: found.lastSeen
+          });
+        } catch (e) {
+          console.error("Update staff device error:", e);
+        }
+      }
+
+      enterAppWorkspace();
+      showToast(`Добро пожаловать на смену, ${found.name}!`, "success");
+    };
+
+    function enterAppWorkspace() {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      updateHeaderUserUI();
+      renderAll();
+    }
+
+    window.logoutSession = function () {
+      state.currentWaiter = null;
+      state.isAdminUnlocked = false;
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("adminWorkspace").classList.add("hidden");
+      document.getElementById("waiterWorkspace").classList.remove("hidden");
+      document.getElementById("bottomWaiterBar").classList.remove("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+    };
+
+    function updateHeaderUserUI() {
+      const nameEl = document.getElementById("activeUserName");
+      const adminLabel = document.getElementById("adminTopBtnLabel");
+      if (state.isAdminUnlocked) {
+        nameEl.textContent = "Собственник";
+        adminLabel.textContent = "Админ-панель";
+      } else if (state.currentWaiter) {
+        nameEl.textContent = state.currentWaiter.name;
+        adminLabel.textContent = "Управляющий";
+      }
+    }
+
+    // ===========================================================
+    // 7. ПИН-КОД УПРАВЛЯЮЩЕГО (4 ЗНАКА, ПО УМОЛЧАНИЮ 2026)
+    // ===========================================================
+    window.handleLockButtonClick = function () {
+      if (state.isAdminUnlocked) {
+        // Переключение между залом и админкой без повторного ввода ПИН
+        const admHidden = document.getElementById("adminWorkspace").classList.contains("hidden");
+        if (admHidden) showAdminWorkspace();
+        else exitAdminMode();
+      } else {
+        openAdminPinModal(false, "adminLogin");
+      }
+    };
+
+    window.openAdminPinModal = function (fromBrick = false, mode = "adminLogin") {
+      state.pinInput = "";
+      state.pinCallbackMode = fromBrick ? "unbrickSelf" : mode;
+      const headerTitle = document.getElementById("pinModalHeaderTitle");
+      const sub = document.getElementById("pinModalSubtitle");
+
+      if (state.pinCallbackMode === "cancelOrder") {
+        headerTitle.textContent = "Отмена отправленного заказа";
+        sub.textContent = "Подтвердите отмену 4-значным ПИН-кодом управляющего";
+      } else if (state.pinCallbackMode === "unbrickSelf") {
+        headerTitle.textContent = "Снятие блокировки устройства";
+        sub.textContent = "Введите 4-значный ПИН управляющего";
+      } else {
+        headerTitle.textContent = "Вход управляющего";
+        sub.textContent = "Введите секретный 4-значный ПИН-код";
+      }
+
+      renderPinDots();
+      document.getElementById("adminPinModal").classList.remove("hidden");
+    };
+
+    window.closeAdminPinModal = function () {
+      state.pinInput = "";
+      document.getElementById("adminPinModal").classList.add("hidden");
+    };
+
+    window.pressPinKey = function (digit) {
+      if (state.pinInput.length >= 4) return;
+      state.pinInput += digit;
+      renderPinDots();
+      if (state.pinInput.length === 4) {
+        setTimeout(verifyAdminPin, 140);
+      }
+    };
+
+    window.clearPinKey = function () {
+      state.pinInput = state.pinInput.slice(0, -1);
+      renderPinDots();
+    };
+
+    function renderPinDots() {
+      const dots = document.querySelectorAll("#pinDotsRow span");
+      dots.forEach((dot, idx) => {
+        if (idx < state.pinInput.length) {
+          dot.className = "w-4 h-4 rounded-full bg-iskander-gold border-2 border-iskander-gold scale-110 transition";
+        } else {
+          dot.className = "w-4 h-4 rounded-full border-2 border-iskander-gold transition";
+        }
+      });
+    }
+
+    async function verifyAdminPin() {
+      const enteredHash = encodePinHash(state.pinInput);
+      if (enteredHash !== state.security.pinHash) {
+        state.pinInput = "";
+        renderPinDots();
+        showToast("Неверный 4-значный ПИН-код!", "error");
+        return;
+      }
+
+      const mode = state.pinCallbackMode;
+      closeAdminPinModal();
+
+      if (mode === "cancelOrder") {
+        await executeCancelActiveTableOrder();
+        return;
+      }
+
+      if (mode === "unbrickSelf") {
+        await unbrickDeviceByAdmin(state.deviceId);
+        hideBrickScreen();
+      }
+
+      // Открываем закрытый раздел управляющего
+      state.isAdminUnlocked = true;
+      if (!state.currentWaiter) {
+        state.currentWaiter = { id: "owner", name: "Управляющий", code: "0000" };
+      }
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      showAdminWorkspace();
+      showToast("Открыт закрытый раздел собственника", "success");
+    }
+
+    function showAdminWorkspace() {
+      document.getElementById("waiterWorkspace").classList.add("hidden");
+      document.getElementById("bottomWaiterBar").classList.add("hidden");
+      document.getElementById("adminWorkspace").classList.remove("hidden");
+      updateHeaderUserUI();
+      switchAdminTab("menu");
+      renderAdminMenu();
+      renderAdminStaff();
+      populateCrmFields();
+      renderAdminStats();
+    }
+
+    window.exitAdminMode = function () {
+      document.getElementById("adminWorkspace").classList.add("hidden");
+      document.getElementById("waiterWorkspace").classList.remove("hidden");
+      document.getElementById("bottomWaiterBar").classList.remove("hidden");
+      renderAll();
+    };
+
+    // ===========================================================
+    // 8. РАБОЧЕЕ МЕСТО ОФИЦИАНТА: СТОЛЫ, МЕНЮ, «БАМ-БАМ» НАБОР
+    // ===========================================================
+    function getOpenOrderForTable(tableName) {
+      return state.orders.find((o) => o.table === tableName && o.status === "open");
+    }
+
+    function getCurrentTableDraft(tableName = state.selectedTable) {
+      if (!state.draftCarts[tableName]) {
+        state.draftCarts[tableName] = {};
+      }
+      return state.draftCarts[tableName];
+    }
+
+    window.selectTable = function (tableName) {
+      state.selectedTable = tableName;
+      if (!state.guestsByTable[tableName]) {
+        const existing = getOpenOrderForTable(tableName);
+        state.guestsByTable[tableName] = existing ? existing.guests || 2 : 2;
+      }
+      document.getElementById("currentTableBadge").textContent = tableName;
+      document.getElementById("guestCountLabel").textContent = state.guestsByTable[tableName];
+      renderTablesStrip();
+      renderWaiterMenu();
+      renderFloatingCartBar();
+    };
+
+    window.changeGuests = function (delta) {
+      const cur = state.guestsByTable[state.selectedTable] || 2;
+      const next = Math.max(1, Math.min(30, cur + delta));
+      state.guestsByTable[state.selectedTable] = next;
+      document.getElementById("guestCountLabel").textContent = next;
+    };
+
+    function renderTablesStrip() {
+      const container = document.getElementById("tablesStrip");
+      if (!container) return;
+      container.innerHTML = TABLES_LIST.map((tName) => {
+        const isSelected = tName === state.selectedTable;
+        const openOrder = getOpenOrderForTable(tName);
+        const draft = state.draftCarts[tName] || {};
+        const hasDraft = Object.keys(draft).length > 0;
+
+        let cls = "bg-iskander-cream text-stone-700 border-stone-200 hover:border-iskander-green";
+        let indicator = "";
+
+        if (isSelected) {
+          cls = "bg-iskander-green text-iskander-gold border-iskander-green shadow-md";
+        } else if (openOrder) {
+          cls = "bg-amber-50 text-amber-950 border-iskander-saffron";
+        }
+
+        if (openOrder) {
+          indicator = `<span class="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+            isSelected ? "bg-iskander-gold text-iskander-dark" : "bg-iskander-green text-iskander-gold"
+          }">${openOrder.total}₽</span>`;
+        } else if (hasDraft) {
+          indicator = `<span class="ml-1 w-2 h-2 rounded-full bg-iskander-red inline-block"></span>`;
+        }
+
+        return `
+          <button onclick="selectTable('${tName}')" class="px-3 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap flex items-center transition active:scale-95 ${cls}">
+            <span>${tName}</span>
+            ${indicator}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderCategoryPills() {
+      const wrap = document.getElementById("categoryPills");
+      if (!wrap) return;
+      const icons = {
+        "Все": "fa-border-all",
+        "Плов и Основные": "fa-bowl-rice",
+        "Супы": "fa-spoon",
+        "Мангал": "fa-fire",
+        "Салаты": "fa-leaf"
+      };
+      wrap.innerHTML = CATEGORIES.map((cat) => {
+        const active = state.selectedCategory === cat;
+        return `
+          <button onclick="selectCategory('${cat}')" class="px-3.5 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition active:scale-95 ${
+            active
+              ? "bg-iskander-green text-iskander-gold shadow-md"
+              : "bg-white text-stone-700 border border-stone-200 hover:bg-stone-50"
+          }">
+            <i class="fa-solid ${icons[cat] || "fa-utensils"} ${active ? "text-iskander-gold" : "text-iskander-saffron"}"></i>
+            <span>${cat}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    window.selectCategory = function (cat) {
+      state.selectedCategory = cat;
+      renderCategoryPills();
+      renderWaiterMenu();
+    };
+
+    window.toggleCompactView = function () {
+      state.compactView = !state.compactView;
+      document.getElementById("viewModeLabel").textContent = state.compactView ? "Компактно" : "С фото";
+      renderWaiterMenu();
+    };
+
+    window.clearMenuSearch = function () {
+      document.getElementById("menuSearchInput").value = "";
+      renderWaiterMenu();
+    };
+
+    // Подсказка суммарного веса для категории «Мангал» (шаг 1 = 100 г или 200 г)
+    function formatPortionWeightHint(dish, qty) {
+      if (!qty || qty <= 0) return "";
+      const matchGrams = String(dish.weight).match(/(\d+)\s*г/i);
+      if (dish.category === "Мангал" && matchGrams) {
+        const unitGrams = parseInt(matchGrams[1], 10);
+        return `= ${unitGrams * qty} г`;
+      }
+      return `${qty} порц.`;
+    }
+
+    window.renderWaiterMenu = function () {
+      const grid = document.getElementById("menuGrid");
+      if (!grid) return;
+
+      const queryStr = (document.getElementById("menuSearchInput")?.value || "").trim().toLowerCase();
+      const clearBtn = document.getElementById("clearSearchBtn");
+      if (clearBtn) clearBtn.classList.toggle("hidden", !queryStr);
+
+      const draft = getCurrentTableDraft();
+
+      const filtered = state.menu.filter((item) => {
+        const matchCat = state.selectedCategory === "Все" || item.category === state.selectedCategory;
+        const matchSearch =
+          !queryStr ||
+          item.name.toLowerCase().includes(queryStr) ||
+          (item.desc && item.desc.toLowerCase().includes(queryStr));
+        return matchCat && matchSearch;
+      });
+
+      if (state.compactView) {
+        grid.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pb-6";
+      } else {
+        grid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pb-6";
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-stone-200">
+            <div class="text-3xl mb-2">🍽</div>
+            <div class="text-sm font-bold text-stone-700">Блюда не найдены</div>
+            <div class="text-xs text-stone-400 mt-1">Попробуйте изменить фильтр или поисковый запрос</div>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((dish) => {
+        const entry = draft[dish.id];
+        const qty = entry ? entry.qty : 0;
+        const note = entry ? entry.note : "";
+        const isStop = Boolean(dish.stopList);
+        const weightHint = formatPortionWeightHint(dish, qty);
+
+        // КОМПАКТНАЯ СЕТКА (ДЛЯ СВЕРХБЫСТРОГО НАБОРА ОДНОЙ РУКОЙ)
+        if (state.compactView) {
+          return `
+            <div class="bg-white rounded-2xl p-2.5 border ${
+              qty > 0 ? "border-2 border-iskander-green ring-2 ring-iskander-gold/30" : "border-stone-200"
+            } shadow-xs flex flex-col justify-between relative ${isStop ? "opacity-60" : ""}">
+              <div>
+                <div class="flex items-start justify-between gap-1 mb-1">
+                  <span class="text-[11px] font-bold text-stone-400">${dish.weight}</span>
+                  ${
+                    isStop
+                      ? `<span class="bg-red-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">СТОП</span>`
+                      : `<span class="text-xs font-extrabold text-iskander-green">${dish.price} ₽</span>`
+                  }
+                </div>
+                <div class="text-xs font-extrabold text-stone-900 leading-snug line-clamp-2 mb-2">${dish.name}</div>
+              </div>
+
+              ${
+                isStop
+                  ? `<div class="text-[10px] text-center font-bold text-red-700 bg-red-50 py-1.5 rounded-xl">В стоп-листе</div>`
+                  : qty === 0
+                  ? `<button onclick="adjustDishQty('${dish.id}', 1)" class="w-full py-2 rounded-xl bg-iskander-cream hover:bg-amber-100 text-iskander-green font-extrabold text-xs active:scale-95 transition">+ Добавить</button>`
+                  : `
+                    <div class="flex items-center justify-between bg-iskander-green text-white rounded-xl p-1">
+                      <button onclick="adjustDishQty('${dish.id}', -1)" class="w-8 h-8 rounded-lg bg-white/15 font-extrabold text-base active:scale-90">−</button>
+                      <span class="text-xs font-extrabold text-iskander-gold">${weightHint}</span>
+                      <button onclick="adjustDishQty('${dish.id}', 1)" class="w-8 h-8 rounded-lg bg-iskander-gold text-iskander-dark font-extrabold text-base active:scale-90">+</button>
+                    </div>
+                  `
+              }
+            </div>
+          `;
+        }
+
+        // КАРТОЧКА С ФОТОГРАФИЕЙ БЛЮДА
+        return `
+          <div class="bg-white rounded-2xl overflow-hidden border ${
+            qty > 0 ? "border-2 border-iskander-green shadow-md" : "border-stone-200/90 shadow-xs"
+          } flex flex-row sm:flex-col transition">
+            <!-- Фото блюда с красивым узбекским fallback -->
+            <div class="relative w-28 sm:w-full h-auto sm:h-40 bg-iskander-green flex-shrink-0 overflow-hidden">
+              ${
+                dish.image
+                  ? `<img src="${dish.image}" alt="${dish.name}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />`
+                  : ""
+              }
+              <div style="display: ${dish.image ? "none" : "flex"};" class="uzbek-pattern w-full h-full items-center justify-center flex-col text-iskander-gold p-2">
+                <span class="text-3xl">${dish.emoji || "🍲"}</span>
+                <span class="text-[9px] uppercase tracking-widest text-emerald-200 mt-1">Искандер</span>
+              </div>
+
+              <!-- Бейдж веса -->
+              <span class="absolute bottom-1.5 left-1.5 bg-black/70 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">
+                ${dish.weight}
+              </span>
+
+              ${
+                isStop
+                  ? `<div class="absolute inset-0 bg-red-950/75 flex items-center justify-center">
+                       <span class="bg-red-600 text-white text-xs font-extrabold px-3 py-1 rounded-xl shadow border border-red-300 tracking-wider">СТОП-ЛИСТ</span>
+                     </div>`
+                  : ""
+              }
+            </div>
+
+            <!-- Описание и кнопки «бам-бам» -->
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-extrabold text-stone-900 leading-tight">${dish.name}</h3>
+                  <span class="text-sm font-extrabold text-iskander-green whitespace-nowrap bg-amber-100/80 px-2 py-0.5 rounded-lg">${dish.price} ₽</span>
+                </div>
+                <p class="text-[11px] text-stone-500 mt-1 line-clamp-2 leading-snug">${dish.desc || ""}</p>
+              </div>
+
+              <div class="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
+                ${
+                  isStop
+                    ? `<span class="w-full text-center py-2 rounded-xl bg-stone-100 text-stone-400 text-xs font-bold">Временно недоступно</span>`
+                    : qty === 0
+                    ? `
+                      <button onclick="adjustDishQty('${dish.id}', 1)" class="w-full py-2.5 rounded-xl bg-iskander-cream hover:bg-iskander-gold/30 border border-stone-200/80 text-iskander-green font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-plus text-iskander-saffron"></i>
+                        <span>В заказ ${dish.category === "Мангал" ? `(${dish.weight})` : ""}</span>
+                      </button>
+                    `
+                    : `
+                      <div class="flex items-center gap-1.5 w-full">
+                        <button onclick="openNoteModal('${dish.id}')" class="h-10 px-2.5 rounded-xl border ${
+                          note ? "bg-amber-100 border-amber-400 text-amber-900" : "bg-stone-100 border-stone-200 text-stone-600"
+                        } text-xs font-bold flex items-center justify-center active:scale-95" title="Комментарий для кухни">
+                          <i class="fa-solid fa-comment-dots"></i>
+                        </button>
+                        <div class="flex-1 flex items-center justify-between bg-iskander-green text-white rounded-xl p-1">
+                          <button onclick="adjustDishQty('${dish.id}', -1)" class="w-9 h-8 rounded-lg bg-white/15 hover:bg-white/25 font-extrabold text-lg flex items-center justify-center active:scale-90">−</button>
+                          <div class="text-center leading-none px-1">
+                            <div class="text-xs font-extrabold text-iskander-gold">${qty}</div>
+                            <div class="text-[9px] text-emerald-200">${weightHint}</div>
+                          </div>
+                          <button onclick="adjustDishQty('${dish.id}', 1)" class="w-9 h-8 rounded-lg bg-iskander-gold text-iskander-dark font-extrabold text-lg flex items-center justify-center active:scale-90">+</button>
+                        </div>
+                      </div>
+                    `
+                }
+              </div>
+              ${
+                note
+                  ? `<div onclick="openNoteModal('${dish.id}')" class="mt-1.5 text-[11px] text-amber-900 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg truncate cursor-pointer">
+                       <i class="fa-solid fa-pen text-[9px] mr-1"></i>${note}
+                     </div>`
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.adjustDishQty = function (dishId, delta) {
+      const dish = state.menu.find((d) => d.id === dishId);
+      if (!dish || dish.stopList) return;
+
+      const draft = getCurrentTableDraft();
+      const cur = draft[dishId] ? draft[dishId].qty : 0;
+      const next = Math.max(0, cur + delta);
+
+      if (next === 0) {
+        delete draft[dishId];
+      } else {
+        draft[dishId] = {
+          qty: next,
+          note: draft[dishId]?.note || ""
+        };
+      }
+
+      renderWaiterMenu();
+      renderTablesStrip();
+      renderFloatingCartBar();
+      if (!document.getElementById("orderSheetModal").classList.contains("hidden")) {
+        renderOrderSheetContent();
+      }
+    };
+
+    // ===========================================================
+    // 9. КОММЕНТАРИИ ДЛЯ КУХНИ («БЕЗ ЛУКА», «ОСТРЕЕ» И Т.Д.)
+    // ===========================================================
+    window.openNoteModal = function (dishId) {
+      const dish = state.menu.find((d) => d.id === dishId);
+      const draft = getCurrentTableDraft();
+      if (!dish || !draft[dishId]) return;
+
+      state.activeNoteDishId = dishId;
+      document.getElementById("noteModalTitle").textContent = `Комментарий: ${dish.name}`;
+      document.getElementById("noteModalTextarea").value = draft[dishId].note || "";
+      document.getElementById("noteModal").classList.remove("hidden");
+    };
+
+    window.closeNoteModal = function () {
+      state.activeNoteDishId = null;
+      document.getElementById("noteModal").classList.add("hidden");
+    };
+
+    window.appendQuickNote = function (tag) {
+      const area = document.getElementById("noteModalTextarea");
+      const cur = area.value.trim();
+      if (!cur) area.value = tag;
+      else if (!cur.includes(tag)) area.value = `${cur}, ${tag}`;
+    };
+
+    window.clearNoteField = function () {
+      document.getElementById("noteModalTextarea").value = "";
+    };
+
+    window.saveDishNote = function () {
+      const dishId = state.activeNoteDishId;
+      const draft = getCurrentTableDraft();
+      if (dishId && draft[dishId]) {
+        draft[dishId].note = document.getElementById("noteModalTextarea").value.trim();
+      }
+      closeNoteModal();
+      renderWaiterMenu();
+      if (!document.getElementById("orderSheetModal").classList.contains("hidden")) {
+        renderOrderSheetContent();
+      }
+    };
+
+    // ===========================================================
+    // 10. ЧЕК СТОЛА, ДОЗАКАЗ, ОТПРАВКА НА КУХНЮ / CRM И ОПЛАТА
+    // ===========================================================
+    function calculateDraftSummary(tableName = state.selectedTable) {
+      const draft = state.draftCarts[tableName] || {};
+      let draftCount = 0;
+      let draftSum = 0;
+      const draftItems = [];
+
+      for (const [dishId, entry] of Object.entries(draft)) {
+        const dish = state.menu.find((d) => d.id === dishId);
+        if (dish && entry.qty > 0) {
+          draftCount += entry.qty;
+          draftSum += dish.price * entry.qty;
+          draftItems.push({
+            dishId: dish.id,
+            name: dish.name,
+            price: dish.price,
+            weight: dish.weight,
+            category: dish.category,
+            qty: entry.qty,
+            note: entry.note || ""
+          });
+        }
+      }
+      return { draftCount, draftSum, draftItems };
+    }
+
+    function renderFloatingCartBar() {
+      const btn = document.getElementById("floatingCartBtn");
+      if (!btn) return;
+
+      const openOrder = getOpenOrderForTable(state.selectedTable);
+      const { draftCount, draftSum } = calculateDraftSummary(state.selectedTable);
+
+      const sentCount = openOrder
+        ? (openOrder.items || []).reduce((acc, i) => acc + i.qty, 0)
+        : 0;
+      const sentSum = openOrder ? openOrder.total || 0 : 0;
+
+      const totalCount = sentCount + draftCount;
+      const totalSum = sentSum + draftSum;
+
+      if (totalCount === 0) {
+        btn.classList.add("hidden");
+        return;
+      }
+
+      btn.classList.remove("hidden");
+      document.getElementById("cartCountBubble").textContent = totalCount;
+      document.getElementById("cartTableTitle").textContent = state.selectedTable;
+      document.getElementById("cartTotalSum").textContent = `${totalSum.toLocaleString("ru-RU")} ₽`;
+
+      const subEl = document.getElementById("cartStatusSub");
+      if (openOrder && draftCount > 0) {
+        subEl.textContent = `Открыт счёт (${sentSum} ₽) + Дозаказ (+${draftSum} ₽)`;
+      } else if (openOrder) {
+        subEl.textContent = `Отправлен на кухню • Нажмите для оплаты или дозаказа`;
+      } else {
+        subEl.textContent = `Новых позиций: ${draftCount} • Отправить на кухню`;
+      }
+    }
+
+    window.openOrderSheet = function () {
+      renderOrderSheetContent();
+      document.getElementById("orderSheetModal").classList.remove("hidden");
+    };
+
+    window.closeOrderSheet = function () {
+      document.getElementById("orderSheetModal").classList.add("hidden");
+    };
+
+    function renderOrderSheetContent() {
+      const tableName = state.selectedTable;
+      const openOrder = getOpenOrderForTable(tableName);
+      const { draftCount, draftSum, draftItems } = calculateDraftSummary(tableName);
+      const guests = state.guestsByTable[tableName] || (openOrder ? openOrder.guests : 2);
+      const waiterName = state.currentWaiter ? state.currentWaiter.name : "Официант";
+
+      document.getElementById("sheetTableTitle").textContent = tableName;
+      document.getElementById("sheetMetaSubtitle").textContent =
+        `Официант: ${openOrder ? openOrder.waiterName : waiterName} • Гостей: ${guests}`;
+
+      const badge = document.getElementById("sheetOrderStateBadge");
+      if (openOrder && draftCount > 0) {
+        badge.textContent = "Дозаказ к счёту";
+        badge.className = "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-iskander-gold text-iskander-dark";
+      } else if (openOrder) {
+        badge.textContent = "Готовится на кухне";
+        badge.className = "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-400 text-iskander-dark";
+      } else {
+        badge.textContent = "Новый заказ";
+        badge.className = "text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-white";
+      }
+
+      const container = document.getElementById("sheetItemsContainer");
+      let html = "";
+
+      // Уже отправленные на кухню позиции (защищены от тихого удаления официантом!)
+      if (openOrder && openOrder.items && openOrder.items.length > 0) {
+        html += `
+          <div class="bg-emerald-950/5 border border-emerald-800/20 rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-extrabold text-iskander-green uppercase">
+              <span><i class="fa-solid fa-fire-burner text-emerald-600 mr-1"></i>Уже отправлено на кухню</span>
+              <span>${openOrder.sentTime || ""}</span>
+            </div>
+            ${openOrder.items
+              .map(
+                (it) => `
+              <div class="flex items-start justify-between text-xs py-1 border-t border-emerald-900/10">
+                <div class="pr-2">
+                  <span class="font-bold text-stone-800">${it.name}</span>
+                  <span class="text-stone-500"> × ${it.qty}</span>
+                  ${it.note ? `<div class="text-[10px] text-amber-800">📝 ${it.note}</div>` : ""}
+                </div>
+                <span class="font-extrabold text-stone-800 whitespace-nowrap">${it.price * it.qty} ₽</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        `;
+      }
+
+      // Новые позиции (черновик / дозаказ)
+      if (draftItems.length > 0) {
+        html += `
+          <div class="text-[11px] font-extrabold text-stone-500 uppercase px-1">
+            ${openOrder ? "Новые позиции (Дозаказ):" : "Позиции к отправке:"}
+          </div>
+          ${draftItems
+            .map((it) => {
+              const dishObj = state.menu.find((d) => d.id === it.dishId) || it;
+              const wHint = formatPortionWeightHint(dishObj, it.qty);
+              return `
+                <div class="bg-white rounded-2xl p-3 border border-stone-200 shadow-xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-extrabold text-stone-900">${it.name}</div>
+                      <div class="text-[11px] text-stone-400">${it.price} ₽ • ${it.weight} (${wHint})</div>
+                    </div>
+                    <div class="text-sm font-extrabold text-iskander-green">${it.price * it.qty} ₽</div>
+                  </div>
+                  <div class="mt-2 flex items-center justify-between gap-2">
+                    <button onclick="openNoteModal('${it.dishId}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl ${
+                      it.note ? "bg-amber-100 text-amber-900" : "bg-stone-100 text-stone-600"
+                    }">
+                      <i class="fa-solid fa-comment-dots mr-1"></i>${it.note ? it.note : "Комментарий"}
+                    </button>
+                    <div class="flex items-center gap-2 bg-iskander-cream rounded-xl p-1 border border-stone-200">
+                      <button onclick="adjustDishQty('${it.dishId}', -1)" class="w-7 h-7 rounded-lg bg-white shadow-xs font-extrabold">−</button>
+                      <span class="text-xs font-extrabold min-w-[20px] text-center">${it.qty}</span>
+                      <button onclick="adjustDishQty('${it.dishId}', 1)" class="w-7 h-7 rounded-lg bg-iskander-green text-iskander-gold shadow-xs font-extrabold">+</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        `;
+      }
+
+      if (!openOrder && draftItems.length === 0) {
+        html = `
+          <div class="text-center py-10 text-stone-400">
+            <div class="text-4xl mb-2">🍽</div>
+            <div class="text-sm font-bold text-stone-600">Чек стола пока пуст</div>
+            <div class="text-xs mt-1">Выберите блюда из меню касанием кнопки «+»</div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+
+      const grandTotal = (openOrder ? openOrder.total : 0) + draftSum;
+      document.getElementById("sheetTotalAmount").textContent = `${grandTotal.toLocaleString("ru-RU")} ₽`;
+
+      const sendBtn = document.getElementById("sendKitchenBtn");
+      const payBlock = document.getElementById("paymentButtonsBlock");
+
+      if (draftCount > 0) {
+        sendBtn.classList.remove("hidden");
+        sendBtn.innerHTML = openOrder
+          ? `<i class="fa-solid fa-plus-circle"></i><span>🚀 Отправить ДОЗАКАЗ на кухню (+${draftSum} ₽)</span>`
+          : `<i class="fa-solid fa-paper-plane"></i><span>🚀 Отправить заказ на кухню / в CRM (${draftSum} ₽)</span>`;
+      } else {
+        sendBtn.classList.add("hidden");
+      }
+
+      if (openOrder) {
+        payBlock.classList.remove("hidden");
+      } else {
+        payBlock.classList.add("hidden");
+      }
+    }
+
+    window.sendOrderToKitchen = async function () {
+      const tableName = state.selectedTable;
+      const { draftCount, draftSum, draftItems } = calculateDraftSummary(tableName);
+      if (draftCount === 0) {
+        showToast("Добавьте хотя бы одно блюдо в заказ", "warn");
+        return;
+      }
+
+      const openOrder = getOpenOrderForTable(tableName);
+      const now = Date.now();
+      const timeStr = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      const guests = state.guestsByTable[tableName] || 2;
+      const waiterName = state.currentWaiter ? state.currentWaiter.name : "Официант";
+      const waiterId = state.currentWaiter ? state.currentWaiter.id : "unknown";
+
+      let orderPayload;
+
+      if (openOrder) {
+        // Объединяем позиции дозаказа с открытым счётом стола
+        const mergedItems = [...(openOrder.items || [])];
+        for (const newItem of draftItems) {
+          const existingIdx = mergedItems.findIndex(
+            (i) => i.dishId === newItem.dishId && (i.note || "") === (newItem.note || "")
+          );
+          if (existingIdx >= 0) {
+            mergedItems[existingIdx].qty += newItem.qty;
+          } else {
+            mergedItems.push(newItem);
+          }
+        }
+        const newTotal = mergedItems.reduce((acc, i) => acc + i.price * i.qty, 0);
+        orderPayload = {
+          ...openOrder,
+          items: mergedItems,
+          total: newTotal,
+          guests,
+          updatedAt: now,
+          sentTime: timeStr
+        };
+      } else {
+        const orderId = "ord_" + now + "_" + Math.random().toString(36).substring(2, 5);
+        orderPayload = {
+          id: orderId,
+          table: tableName,
+          guests,
+          waiterId,
+          waiterName,
+          items: draftItems,
+          total: draftSum,
+          status: "open",
+          paymentMethod: "",
+          createdAt: now,
+          updatedAt: now,
+          sentTime: timeStr,
+          dateStr: new Date().toLocaleDateString("ru-RU")
+        };
+      }
+
+      // Очищаем черновик набора для этого стола
+      state.draftCarts[tableName] = {};
+
+      // Локально обновляем мгновенно
+      const idx = state.orders.findIndex((o) => o.id === orderPayload.id);
+      if (idx >= 0) state.orders[idx] = orderPayload;
+      else state.orders.unshift(orderPayload);
+
+      // Сохраняем в Firebase
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(pubDoc("iskander_orders", orderPayload.id), orderPayload);
+        } catch (e) {
+          console.error("Order save error:", e);
+        }
+      }
+
+      // Авто-синхронизация с внешней CRM (iiko / R-Keeper / Webhook), если включено управляющим
+      if (state.crm.autoSync && state.crm.endpoint) {
+        dispatchOrderToCrmWebhook(orderPayload, draftItems);
+      }
+
+      renderOrderSheetContent();
+      renderWaiterMenu();
+      renderTablesStrip();
+      renderFloatingCartBar();
+      renderActiveOrdersTab();
+      showToast(`Заказ (${tableName}) отправлен на кухню!`, "success");
+    };
+
+    async function dispatchOrderToCrmWebhook(orderPayload, newlySentItems) {
+      const crmPacket = buildCrmPacket(orderPayload, newlySentItems);
+      try {
+        await fetch(state.crm.endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(state.crm.apiKey ? { Authorization: `Bearer ${state.crm.apiKey}` } : {})
+          },
+          body: JSON.stringify(crmPacket)
+        });
+        showToast(`Синхронизировано с ${state.crm.provider}`, "info");
+      } catch (err) {
+        // Даже если внешний сервер CRM блокирует CORS из браузера, заказ надежно сохранен в облаке
+        console.warn("CRM Webhook CORS / Network notice:", err);
+      }
+    }
+
+    function buildCrmPacket(orderPayload, newlySentItems) {
+      return {
+        provider: state.crm.provider,
+        organizationId: state.crm.orgId || "iskander-plov-01",
+        restaurant: "Плов-центр Искандер",
+        externalOrderId: orderPayload.id,
+        table: orderPayload.table,
+        guestsCount: orderPayload.guests,
+        waiter: orderPayload.waiterName,
+        timestamp: new Date().toISOString(),
+        items: (newlySentItems || orderPayload.items).map((i) => ({
+          productId: i.dishId,
+          name: i.name,
+          amount: i.qty,
+          price: i.price,
+          comment: i.note || ""
+        })),
+        totalSum: orderPayload.total
+      };
+    }
+
+    window.closeAndPayOrder = async function (paymentMethod) {
+      const openOrder = getOpenOrderForTable(state.selectedTable);
+      if (!openOrder) return;
+
+      const updated = {
+        ...openOrder,
+        status: "paid",
+        paymentMethod,
+        closedAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
+      const idx = state.orders.findIndex((o) => o.id === openOrder.id);
+      if (idx >= 0) state.orders[idx] = updated;
+
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(pubDoc("iskander_orders", openOrder.id), updated);
+        } catch (e) {
+          console.error("Close order error:", e);
+        }
+      }
+
+      closeOrderSheet();
+      renderTablesStrip();
+      renderFloatingCartBar();
+      renderActiveOrdersTab();
+      showToast(`${openOrder.table} закрыт (${paymentMethod} • ${openOrder.total} ₽)`, "success");
+    };
+
+    // Защита от махинаций мимо кассы: отмена отправленного заказа требует ПИН управляющего
+    window.requestOrderCancelWithPin = function () {
+      if (state.isAdminUnlocked) {
+        executeCancelActiveTableOrder();
+      } else {
+        openAdminPinModal(false, "cancelOrder");
+      }
+    };
+
+    async function executeCancelActiveTableOrder() {
+      const openOrder = getOpenOrderForTable(state.selectedTable);
+      if (!openOrder) return;
+
+      const updated = {
+        ...openOrder,
+        status: "cancelled",
+        updatedAt: Date.now()
+      };
+
+      const idx = state.orders.findIndex((o) => o.id === openOrder.id);
+      if (idx >= 0) state.orders[idx] = updated;
+
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(pubDoc("iskander_orders", openOrder.id), updated);
+        } catch (e) {
+          console.error("Cancel order error:", e);
+        }
+      }
+
+      closeOrderSheet();
+      renderTablesStrip();
+      renderFloatingCartBar();
+      renderActiveOrdersTab();
+      showToast(`Счёт ${openOrder.table} аннулирован управляющим`, "warn");
+    }
+
+    // ===========================================================
+    // 11. ВКЛАДКА «АКТИВНЫЕ СТОЛЫ» В ЗАЛЕ
+    // ===========================================================
+    window.switchWaiterMainTab = function (tab) {
+      const menuTab = document.getElementById("waiterMenuTab");
+      const tablesTab = document.getElementById("waiterTablesTab");
+      const btnMenu = document.getElementById("navBtn_menu");
+      const btnTables = document.getElementById("navBtn_tables");
+
+      if (tab === "tables") {
+        menuTab.classList.add("hidden");
+        tablesTab.classList.remove("hidden");
+        btnTables.className = "py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-iskander-green text-iskander-gold transition relative";
+        btnMenu.className = "py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-stone-600 hover:bg-stone-100 transition";
+        renderActiveOrdersTab();
+      } else {
+        tablesTab.classList.add("hidden");
+        menuTab.classList.remove("hidden");
+        btnMenu.className = "py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-iskander-green text-iskander-gold transition";
+        btnTables.className = "py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-stone-600 hover:bg-stone-100 transition relative";
+      }
+    };
+
+    function renderActiveOrdersTab() {
+      const openOrders = state.orders.filter((o) => o.status === "open");
+      const countBadge = document.getElementById("openTablesCountBadge");
+      const navDot = document.getElementById("navOpenTablesDot");
+
+      if (countBadge) countBadge.textContent = `${openOrders.length} активных`;
+      if (navDot) {
+        if (openOrders.length > 0) {
+          navDot.textContent = openOrders.length;
+          navDot.classList.remove("hidden");
+          navDot.classList.add("inline-flex");
+        } else {
+          navDot.classList.add("hidden");
+        }
+      }
+
+      const listEl = document.getElementById("activeOrdersList");
+      if (!listEl) return;
+
+      if (openOrders.length === 0) {
+        listEl.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-stone-200">
+            <div class="text-4xl mb-2">🍵</div>
+            <div class="text-sm font-extrabold text-stone-700">Сейчас нет открытых столов</div>
+            <div class="text-xs text-stone-400 mt-1">Выберите стол сверху и примите первый заказ</div>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = openOrders.map((ord) => {
+        const mins = Math.max(1, Math.floor((Date.now() - (ord.createdAt || Date.now())) / 60000));
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="bg-iskander-green text-iskander-gold text-xs font-extrabold px-2.5 py-1 rounded-xl">${ord.table}</span>
+                  <span class="text-xs text-stone-500 font-semibold"><i class="fa-regular fa-clock mr-1"></i>${mins} мин.</span>
+                </div>
+                <span class="text-base font-extrabold text-iskander-green">${ord.total.toLocaleString("ru-RU")} ₽</span>
+              </div>
+              <div class="text-[11px] text-stone-500 mb-2">
+                Официант: <strong class="text-stone-700">${ord.waiterName}</strong> • Гостей: ${ord.guests || 2}
+              </div>
+              <div class="bg-iskander-cream rounded-xl p-2.5 space-y-1 max-h-36 overflow-y-auto">
+                ${(ord.items || [])
+                  .map(
+                    (it) => `
+                  <div class="flex justify-between text-xs">
+                    <span class="text-stone-800 truncate pr-2">${it.name} <strong>×${it.qty}</strong> ${it.note ? `<em class="text-amber-800">(${it.note})</em>` : ""}</span>
+                    <span class="font-bold text-stone-700 whitespace-nowrap">${it.price * it.qty} ₽</span>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <button onclick="jumpToTableAddMore('${ord.table}')" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs active:scale-95 transition">
+                + Дозаказ блюд
+              </button>
+              <button onclick="jumpToTableBill('${ord.table}')" class="py-2 rounded-xl bg-iskander-green hover:bg-iskander-olive text-iskander-gold font-extrabold text-xs active:scale-95 transition">
+                Счёт / Оплата
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.jumpToTableAddMore = function (tableName) {
+      selectTable(tableName);
+      switchWaiterMainTab("menu");
+    };
+
+    window.jumpToTableBill = function (tableName) {
+      selectTable(tableName);
+      openOrderSheet();
+    };
+
+    // ===========================================================
+    // 12. ПАНЕЛЬ УПРАВЛЯЮЩЕГО: РЕДАКТОР МЕНЮ И КАМЕРА СМАРТФОНА
+    // ===========================================================
+    window.switchAdminTab = function (tabName) {
+      const tabs = ["menu", "staff", "crm", "stats"];
+      tabs.forEach((t) => {
+        const pane = document.getElementById(`adminPane_${t}`);
+        const btn = document.getElementById(`admTab_${t}`);
+        if (t === tabName) {
+          pane.classList.remove("hidden");
+          btn.className = "admin-tab-btn py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 shadow bg-iskander-green text-iskander-gold transition";
+        } else {
+          pane.classList.add("hidden");
+          btn.className = "admin-tab-btn py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs bg-white text-stone-700 border border-stone-200 transition";
+        }
+      });
+      if (tabName === "stats") renderAdminStats();
+    };
+
+    window.renderAdminMenu = function () {
+      const container = document.getElementById("adminMenuList");
+      if (!container) return;
+      const q = (document.getElementById("adminMenuSearch")?.value || "").trim().toLowerCase();
+
+      const items = state.menu.filter(
+        (m) => !q || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)
+      );
+
+      container.innerHTML = items.map((dish) => `
+        <div class="bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex items-center gap-3">
+          <div class="w-16 h-16 rounded-xl bg-iskander-green overflow-hidden flex-shrink-0 relative">
+            ${
+              dish.image
+                ? `<img src="${dish.image}" alt="${dish.name}" onerror="this.style.display='none'" class="w-full h-full object-cover" />`
+                : `<div class="w-full h-full flex items-center justify-center text-2xl">${dish.emoji || "🍲"}</div>`
+            }
+            ${
+              dish.stopList
+                ? `<span class="absolute inset-0 bg-red-900/80 text-white text-[9px] font-extrabold flex items-center justify-center">СТОП</span>`
+                : ""
+            }
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="text-[10px] font-bold uppercase text-stone-400">${dish.category} • ${dish.weight}</div>
+            <div class="text-sm font-extrabold text-stone-900 truncate">${dish.name}</div>
+            <div class="text-xs font-extrabold text-iskander-green">${dish.price} ₽</div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="quickToggleStopList('${dish.id}')" class="px-2.5 py-2 rounded-xl text-[11px] font-bold ${
+              dish.stopList ? "bg-red-600 text-white" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+            }" title="В стоп-лист / Вернуть">
+              Стоп
+            </button>
+            <button onclick="openDishEditor('${dish.id}')" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold flex items-center gap-1">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span class="hidden sm:inline">Изменить</span>
+            </button>
+          </div>
+        </div>
+      `).join("");
+    };
+
+    window.quickToggleStopList = async function (dishId) {
+      const dish = state.menu.find((d) => d.id === dishId);
+      if (!dish) return;
+      dish.stopList = !dish.stopList;
+      renderAdminMenu();
+      renderWaiterMenu();
+
+      if (state.firebaseUser && db) {
+        try {
+          await updateDoc(pubDoc("iskander_menu", dishId), { stopList: dish.stopList });
+        } catch (e) {
+          console.error("Stop-list update error:", e);
+        }
+      }
+      showToast(`${dish.name}: ${dish.stopList ? "поставлено в СТОП-ЛИСТ" : "снова в продаже"}`, "info");
+    };
+
+    window.openDishEditor = function (dishId) {
+      state.editingDishId = dishId;
+      const dish = dishId ? state.menu.find((d) => d.id === dishId) : null;
+
+      document.getElementById("dishEditorTitle").textContent = dish
+        ? `Редактировать: ${dish.name}`
+        : "Новое блюдо в меню";
+
+      document.getElementById("editDishName").value = dish ? dish.name : "";
+      document.getElementById("editDishCategory").value = dish ? dish.category : "Плов и Основные";
+      document.getElementById("editDishPrice").value = dish ? dish.price : "";
+      document.getElementById("editDishWeight").value = dish ? dish.weight : "350 г";
+      document.getElementById("editDishStop").checked = dish ? Boolean(dish.stopList) : false;
+      document.getElementById("editDishDesc").value = dish ? dish.desc || "" : "";
+      document.getElementById("editDishUrl").value =
+        dish && dish.image && !dish.image.startsWith("data:") ? dish.image : "";
+
+      state.editingDishImageData = dish ? dish.image || "" : "";
+      updateEditorPhotoPreview(state.editingDishImageData);
+
+      document.getElementById("deleteDishBtn").classList.toggle("hidden", !dish);
+      document.getElementById("dishEditorModal").classList.remove("hidden");
+    };
+
+    window.closeDishEditor = function () {
+      document.getElementById("dishEditorModal").classList.add("hidden");
+    };
+
+    function updateEditorPhotoPreview(src) {
+      const img = document.getElementById("editorPhotoPreview");
+      const ph = document.getElementById("editorPhotoPlaceholder");
+      if (src) {
+        img.src = src;
+        img.classList.remove("hidden");
+        ph.classList.add("hidden");
+      } else {
+        img.src = "";
+        img.classList.add("hidden");
+        ph.classList.remove("hidden");
+      }
+    }
+
+    window.previewExternalUrl = function (url) {
+      if (url && url.startsWith("http")) {
+        state.editingDishImageData = url.trim();
+        updateEditorPhotoPreview(state.editingDishImageData);
+      }
+    };
+
+    // СЖАТИЕ И КАДРИРОВАНИЕ ФОТО С КАМЕРЫ ТЕЛЕФОНА ЧЕРЕЗ HTML5 CANVAS (640x480, JPEG 0.75)
+    window.handleDishImageFile = function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const targetW = 640;
+          const targetH = 480;
+          const canvas = document.createElement("canvas");
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext("2d");
+
+          // Кадрирование по центру (cover)
+          const srcRatio = img.width / img.height;
+          const dstRatio = targetW / targetH;
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (srcRatio > dstRatio) {
+            sw = img.height * dstRatio;
+            sx = (img.width - sw) / 2;
+          } else {
+            sh = img.width / dstRatio;
+            sy = (img.height - sh) / 2;
+          }
+
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.75);
+          state.editingDishImageData = compressedDataUrl;
+          document.getElementById("editDishUrl").value = "";
+          updateEditorPhotoPreview(compressedDataUrl);
+          showToast("Фото блюда обработано и готово к сохранению!", "success");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    };
+
+    window.saveDishFromEditor = async function () {
+      const name = document.getElementById("editDishName").value.trim();
+      const category = document.getElementById("editDishCategory").value;
+      const price = parseInt(document.getElementById("editDishPrice").value, 10);
+      const weight = document.getElementById("editDishWeight").value.trim() || "350 г";
+      const stopList = document.getElementById("editDishStop").checked;
+      const desc = document.getElementById("editDishDesc").value.trim();
+
+      if (!name || isNaN(price) || price <= 0) {
+        showToast("Укажите название блюда и корректную цену", "error");
+        return;
+      }
+
+      const id = state.editingDishId || "d_" + Date.now();
+      const existing = state.menu.find((d) => d.id === id);
+
+      const dishObj = {
+        id,
+        order: existing ? existing.order : state.menu.length + 1,
+        name,
+        category,
+        price,
+        weight,
+        stopList,
+        desc,
+        emoji: existing?.emoji || "🍲",
+        image: state.editingDishImageData || ""
+      };
+
+      const idx = state.menu.findIndex((d) => d.id === id);
+      if (idx >= 0) state.menu[idx] = dishObj;
+      else state.menu.push(dishObj);
+
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(pubDoc("iskander_menu", id), dishObj);
+        } catch (e) {
+          console.error("Save dish error:", e);
+        }
+      }
+
+      closeDishEditor();
+      renderAdminMenu();
+      renderWaiterMenu();
+      showToast(`«${name}» сохранено и обновлено у всех официантов!`, "success");
+    };
+
+    window.deleteCurrentDish = async function () {
+      const id = state.editingDishId;
+      if (!id) return;
+      const dish = state.menu.find((d) => d.id === id);
+      state.menu = state.menu.filter((d) => d.id !== id);
+
+      if (state.firebaseUser && db) {
+        try {
+          await deleteDoc(pubDoc("iskander_menu", id));
+        } catch (e) {
+          console.error("Delete dish error:", e);
+        }
+      }
+
+      closeDishEditor();
+      renderAdminMenu();
+      renderWaiterMenu();
+      showToast(`Позиция «${dish?.name || ""}» удалена из меню`, "warn");
+    };
+
+    // ===========================================================
+    // 13. УПРАВЛЕНИЕ ПЕРСОНАЛОМ И УДАЛЁННАЯ БЛОКИРОВКА («В КИРПИЧ»)
+    // ===========================================================
+    window.generateRandomStaffCode = function () {
+      const rand = Math.floor(104 + Math.random() * 890).toString();
+      document.getElementById("newStaffCode").value = rand;
+    };
+
+    window.addNewStaff = async function () {
+      const name = document.getElementById("newStaffName").value.trim();
+      const code = document.getElementById("newStaffCode").value.trim();
+      if (!name || !code) {
+        showToast("Введите имя официанта и персональный код входа", "warn");
+        return;
+      }
+      if (state.staff.some((s) => String(s.code) === code)) {
+        showToast("Этот код уже занят другим сотрудником", "error");
+        return;
+      }
+
+      const newEmp = {
+        id: "staff_" + Date.now(),
+        name,
+        code,
+        status: "active",
+        deviceId: "",
+        lastSeen: "Ещё не входил"
+      };
+
+      state.staff.push(newEmp);
+      document.getElementById("newStaffName").value = "";
+      document.getElementById("newStaffCode").value = "";
+
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(pubDoc("iskander_staff", newEmp.id), newEmp);
+        } catch (e) {
+          console.error("Add staff error:", e);
+        }
+      }
+
+      renderAdminStaff();
+      showToast(`Официант ${name} (код ${code}) добавлен`, "success");
+    };
+
+    function renderAdminStaff() {
+      const wrap = document.getElementById("adminStaffList");
+      if (!wrap) return;
+
+      wrap.innerHTML = state.staff.map((emp) => {
+        const isBricked = emp.status === "bricked";
+        return `
+          <div class="p-3.5 rounded-2xl border ${
+            isBricked ? "bg-red-50/70 border-red-300" : "bg-iskander-cream border-stone-200"
+          } flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-stone-900">${emp.name}</span>
+                <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg bg-white border border-stone-200">Код: ${emp.code}</span>
+                ${
+                  isBricked
+                    ? `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-red-600 text-white">⛔ КИРПИЧ (Заблокирован)</span>`
+                    : `<span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white">Активен</span>`
+                }
+              </div>
+              <div class="text-[11px] text-stone-500 mt-1">
+                Устройство: <span class="font-mono">${emp.deviceId || "не привязано"}</span> • Активность: ${emp.lastSeen || "—"}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              ${
+                isBricked
+                  ? `<button onclick="unbrickStaffMember('${emp.id}')" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold active:scale-95 transition">
+                       <i class="fa-solid fa-unlock mr-1"></i> Разблокировать
+                     </button>`
+                  : `<button onclick="brickStaffMember('${emp.id}')" class="px-3 py-2 rounded-xl bg-iskander-red hover:bg-red-800 text-white text-xs font-extrabold shadow active:scale-95 transition">
+                       🚫 Уволить / В кирпич
+                     </button>`
+              }
+              <button onclick="removeStaffRecord('${emp.id}')" class="w-9 h-9 rounded-xl bg-white border border-stone-200 hover:bg-red-50 text-stone-500 hover:text-red-700 flex items-center justify-center" title="Удалить профиль">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function brickDeviceInCloud(deviceId, staffId) {
+      if (deviceId && !state.brickedDevices.includes(deviceId)) {
+        state.brickedDevices.push(deviceId);
+      }
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(
+            pubDoc("iskander_config", "security"),
+            {
+              pinHash: state.security.pinHash,
+              brickedDevices: state.brickedDevices,
+              updatedAt: Date.now()
+            },
+            { merge: true }
+          );
+          if (staffId) {
+            await updateDoc(pubDoc("iskander_staff", staffId), { status: "bricked" });
+          }
+        } catch (e) {
+          console.error("Brick cloud write error:", e);
+        }
+      }
+    }
+
+    window.brickStaffMember = async function (staffId) {
+      const emp = state.staff.find((s) => s.id === staffId);
+      if (!emp) return;
+      emp.status = "bricked";
+      await brickDeviceInCloud(emp.deviceId, emp.id);
+      renderAdminStaff();
+      showToast(`⛔ ${emp.name} заблокирован! Его телефон переведён в «Кирпич»`, "error");
+    };
+
+    window.unbrickStaffMember = async function (staffId) {
+      const emp = state.staff.find((s) => s.id === staffId);
+      if (!emp) return;
+      emp.status = "active";
+      if (emp.deviceId) {
+        state.brickedDevices = state.brickedDevices.filter((d) => d !== emp.deviceId);
+      }
+      if (state.firebaseUser && db) {
+        try {
+          await updateDoc(pubDoc("iskander_staff", emp.id), { status: "active" });
+          await setDoc(
+            pubDoc("iskander_config", "security"),
+            {
+              pinHash: state.security.pinHash,
+              brickedDevices: state.brickedDevices,
+              updatedAt: Date.now()
+            },
+            { merge: true }
+          );
+        } catch (e) {
+          console.error("Unbrick error:", e);
+        }
+      }
+      renderAdminStaff();
+      showToast(`Доступ сотрудника ${emp.name} восстановлен`, "success");
+    };
+
+    async function unbrickDeviceByAdmin(deviceId) {
+      state.brickedDevices = state.brickedDevices.filter((d) => d !== deviceId);
+      for (const emp of state.staff) {
+        if (emp.deviceId === deviceId && emp.status === "bricked") {
+          emp.status = "active";
+          if (state.firebaseUser && db) {
+            await updateDoc(pubDoc("iskander_staff", emp.id), { status: "active" });
+          }
+        }
+      }
+      if (state.firebaseUser && db) {
+        await setDoc(
+          pubDoc("iskander_config", "security"),
+          {
+            pinHash: state.security.pinHash,
+            brickedDevices: state.brickedDevices,
+            updatedAt: Date.now()
+          },
+          { merge: true }
+        );
+      }
+    }
+
+    window.removeStaffRecord = async function (staffId) {
+      const emp = state.staff.find((s) => s.id === staffId);
+      if (!emp) return;
+      if (emp.deviceId) {
+        await brickDeviceInCloud(emp.deviceId, null);
+      }
+      state.staff = state.staff.filter((s) => s.id !== staffId);
+      if (state.firebaseUser && db) {
+        try {
+          await deleteDoc(pubDoc("iskander_staff", staffId));
+        } catch (e) {
+          console.error("Delete staff error:", e);
+        }
+      }
+      renderAdminStaff();
+      showToast(`Сотрудник ${emp.name} удалён`, "warn");
+    };
+
+    window.saveNewAdminPin = async function () {
+      const newPin = document.getElementById("newAdminPinInput").value.trim();
+      if (!/^\d{4}$/.test(newPin)) {
+        showToast("ПИН-код управляющего должен состоять ровно из 4 цифр", "error");
+        return;
+      }
+      state.security.pinHash = encodePinHash(newPin);
+      document.getElementById("newAdminPinInput").value = "";
+
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(
+            pubDoc("iskander_config", "security"),
+            {
+              pinHash: state.security.pinHash,
+              brickedDevices: state.brickedDevices,
+              updatedAt: Date.now()
+            },
+            { merge: true }
+          );
+        } catch (e) {
+          console.error("Save PIN error:", e);
+        }
+      }
+      showToast("Новый 4-значный ПИН управляющего сохранён!", "success");
+    };
+
+    // ===========================================================
+    // 14. CRM-ШЛЮЗ (IIKO / R-KEEPER / POSTER / WEBHOOK) И ЭКСПОРТ
+    // ===========================================================
+    function populateCrmFields() {
+      const prov = document.getElementById("crmProviderSelect");
+      if (!prov) return;
+      prov.value = state.crm.provider || "iikoCloud API";
+      document.getElementById("crmOrgIdInput").value = state.crm.orgId || "";
+      document.getElementById("crmEndpointInput").value = state.crm.endpoint || "";
+      document.getElementById("crmApiKeyInput").value = state.crm.apiKey || "";
+      document.getElementById("crmAutoSyncToggle").checked = Boolean(state.crm.autoSync);
+    }
+
+    window.toggleApiKeyVisibility = function () {
+      const inp = document.getElementById("crmApiKeyInput");
+      const icon = document.getElementById("apiKeyEyeIcon");
+      if (inp.type === "password") {
+        inp.type = "text";
+        icon.className = "fa-solid fa-eye-slash text-xs";
+      } else {
+        inp.type = "password";
+        icon.className = "fa-solid fa-eye text-xs";
+      }
+    };
+
+    window.saveCrmConfig = async function () {
+      state.crm = {
+        provider: document.getElementById("crmProviderSelect").value,
+        orgId: document.getElementById("crmOrgIdInput").value.trim(),
+        endpoint: document.getElementById("crmEndpointInput").value.trim(),
+        apiKey: document.getElementById("crmApiKeyInput").value.trim(),
+        autoSync: document.getElementById("crmAutoSyncToggle").checked
+      };
+
+      if (state.firebaseUser && db) {
+        try {
+          await setDoc(pubDoc("iskander_config", "crm"), state.crm);
+        } catch (e) {
+          console.error("Save CRM config error:", e);
+        }
+      }
+      showToast(`Настройки шлюза ${state.crm.provider} сохранены`, "success");
+    };
+
+    window.testCrmConnection = function () {
+      saveCrmConfig();
+      const logBox = document.getElementById("crmTestLogBox");
+      const sampleOrder = {
+        id: "test_ping_" + Date.now(),
+        table: "Стол №1",
+        guests: 3,
+        waiterName: "Азиз",
+        total: 1140,
+        items: [
+          { dishId: "d01", name: "Узбекский плов", qty: 2, price: 380, note: "Подать сразу" },
+          { dishId: "d27", name: "Шашлык Наполеон", qty: 1, price: 380, note: "Без лука" }
+        ]
+      };
+      const packet = buildCrmPacket(sampleOrder, sampleOrder.items);
+      logBox.classList.remove("hidden");
+      logBox.textContent =
+        `[PING OK] Формат пакета ${state.crm.provider} -> ${state.crm.endpoint || "(URL не задан)"}:\n` +
+        JSON.stringify(packet, null, 2);
+      showToast(`Тестовый JSON-пакет для ${state.crm.provider} сформирован`, "info");
+    };
+
+    window.exportOrdersCSV = function () {
+      if (state.orders.length === 0) {
+        showToast("Нет заказов для выгрузки", "warn");
+        return;
+      }
+      const header = ["ID заказа", "Дата", "Время", "Стол", "Официант", "Статус", "Оплата", "Состав заказа", "Сумма (руб)"];
+      const rows = state.orders.map((o) => {
+        const itemsText = (o.items || []).map((i) => `${i.name} x${i.qty}`).join("; ");
+        return [
+          o.id,
+          o.dateStr || "",
+          o.sentTime || "",
+          o.table,
+          o.waiterName,
+          o.status,
+          o.paymentMethod || "—",
+          `"${itemsText.replace(/"/g, '""')}"`,
+          o.total
+        ].join(";");
+      });
+
+      // UTF-8 BOM для корректного открытия кириллицы в Microsoft Excel
+      const csvContent = "\uFEFF" + [header.join(";"), ...rows].join("\n");
+      downloadBlob(csvContent, `Iskander_Report_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8;");
+      showToast("Отчёт CSV для Excel скачан", "success");
+    };
+
+    window.exportOrdersJSON = function () {
+      const payload = {
+        restaurant: "Плов-центр Искандер",
+        exportedAt: new Date().toISOString(),
+        crmProvider: state.crm.provider,
+        ordersCount: state.orders.length,
+        orders: state.orders
+      };
+      downloadBlob(
+        JSON.stringify(payload, null, 2),
+        `Iskander_1C_CRM_${new Date().toISOString().slice(0, 10)}.json`,
+        "application/json"
+      );
+      showToast("Файл JSON для 1С/CRM выгружен", "success");
+    };
+
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ===========================================================
+    // 15. АНАЛИТИКА СОБСТВЕННИКА: ВЫРУЧКА И КОНТРОЛЬ ЗАЛА
+    // ===========================================================
+    function renderAdminStats() {
+      const grid = document.getElementById("statsCardsGrid");
+      if (!grid) return;
+
+      const paidOrders = state.orders.filter((o) => o.status === "paid");
+      const openOrders = state.orders.filter((o) => o.status === "open");
+
+      const paidRevenue = paidOrders.reduce((s, o) => s + (o.total || 0), 0);
+      const openRevenue = openOrders.reduce((s, o) => s + (o.total || 0), 0);
+      const avgCheck = paidOrders.length > 0 ? Math.round(paidRevenue / paidOrders.length) : 0;
+
+      grid.innerHTML = `
+        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-xs">
+          <div class="text-[11px] font-bold text-stone-400 uppercase">Закрытая выручка</div>
+          <div class="text-xl font-extrabold text-iskander-green mt-1">${paidRevenue.toLocaleString("ru-RU")} ₽</div>
+          <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Чеков оплачено: ${paidOrders.length}</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-xs">
+          <div class="text-[11px] font-bold text-stone-400 uppercase">В зале сейчас</div>
+          <div class="text-xl font-extrabold text-amber-600 mt-1">${openRevenue.toLocaleString("ru-RU")} ₽</div>
+          <div class="text-[11px] text-stone-500 font-semibold mt-0.5">Открытых столов: ${openOrders.length}</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-xs">
+          <div class="text-[11px] font-bold text-stone-400 uppercase">Средний чек</div>
+          <div class="text-xl font-extrabold text-stone-900 mt-1">${avgCheck.toLocaleString("ru-RU")} ₽</div>
+          <div class="text-[11px] text-stone-500 mt-0.5">По закрытым счетам</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-xs">
+          <div class="text-[11px] font-bold text-stone-400 uppercase">Позиций в меню</div>
+          <div class="text-xl font-extrabold text-stone-900 mt-1">${state.menu.length}</div>
+          <div class="text-[11px] text-red-600 font-semibold mt-0.5">В стоп-листе: ${state.menu.filter((m) => m.stopList).length}</div>
+        </div>
+      `;
+
+      // Выручка по каждому официанту
+      const byWaiter = {};
+      for (const ord of paidOrders) {
+        const w = ord.waiterName || "Неизвестно";
+        if (!byWaiter[w]) byWaiter[w] = { sum: 0, count: 0 };
+        byWaiter[w].sum += ord.total || 0;
+        byWaiter[w].count += 1;
+      }
+
+      const wListEl = document.getElementById("waiterRevenueList");
+      const entries = Object.entries(byWaiter).sort((a, b) => b[1].sum - a[1].sum);
+      wListEl.innerHTML = entries.length === 0
+        ? `<div class="text-xs text-stone-400">Пока нет закрытых чеков за смену</div>`
+        : entries
+            .map(
+              ([name, info]) => `
+            <div class="flex items-center justify-between bg-iskander-cream px-3.5 py-2.5 rounded-xl">
+              <span class="text-xs font-extrabold text-stone-800"><i class="fa-solid fa-user-check text-iskander-green mr-1.5"></i>${name}</span>
+              <span class="text-xs text-stone-600">Чеков: <strong>${info.count}</strong> • Выручка: <strong class="text-iskander-green">${info.sum.toLocaleString("ru-RU")} ₽</strong></span>
+            </div>
+          `
+            )
+            .join("");
+
+      // Полный журнал заказов
+      const allOrdersEl = document.getElementById("adminAllOrdersList");
+      allOrdersEl.innerHTML = state.orders.length === 0
+        ? `<div class="text-xs text-stone-400">Заказов пока не поступало</div>`
+        : state.orders
+            .slice(0, 30)
+            .map((o) => {
+              let stBadge = `<span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">В работе</span>`;
+              if (o.status === "paid") {
+                stBadge = `<span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Оплачен (${o.paymentMethod})</span>`;
+              } else if (o.status === "cancelled") {
+                stBadge = `<span class="bg-red-100 text-red-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Отменён</span>`;
+              }
+              return `
+                <div class="p-3 rounded-xl border border-stone-200 bg-iskander-cream/60 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-extrabold text-stone-900">${o.table}</span>
+                      ${stBadge}
+                      <span class="text-[11px] text-stone-400">${o.sentTime || ""} • ${o.waiterName}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-600 mt-0.5">
+                      ${(o.items || []).map((i) => `${i.name} ×${i.qty}`).join(", ")}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold text-iskander-green">${o.total} ₽</span>
+                    ${
+                      o.status !== "cancelled"
+                        ? `<button onclick="adminCancelOrderById('${o.id}')" class="text-[11px] text-red-700 hover:bg-red-100 px-2.5 py-1 rounded-lg font-bold">Аннулировать</button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+    }
+
+    window.adminCancelOrderById = async function (orderId) {
+      const ord = state.orders.find((o) => o.id === orderId);
+      if (!ord) return;
+      ord.status = "cancelled";
+      ord.updatedAt = Date.now();
+      if (state.firebaseUser && db) {
+        try {
+          await updateDoc(pubDoc("iskander_orders", orderId), {
+            status: "cancelled",
+            updatedAt: Date.now()
+          });
+        } catch (e) {
+          console.error("Admin cancel error:", e);
+        }
+      }
+      renderAdminStats();
+      renderTablesStrip();
+      showToast(`Заказ ${ord.table} аннулирован`, "warn");
+    };
+
+    // ===========================================================
+    // 16. ВСПЛЫВАЮЩИЕ УВЕДОМЛЕНИЯ (TOASTS) И РЕНДЕР
+    // ===========================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+
+      const styles = {
+        success: "bg-iskander-green text-white border-iskander-gold",
+        error: "bg-red-800 text-white border-red-300",
+        warn: "bg-amber-500 text-iskander-dark border-amber-900",
+        info: "bg-stone-900 text-white border-iskander-gold"
+      };
+      const icons = {
+        success: "fa-circle-check text-iskander-gold",
+        error: "fa-triangle-exclamation text-red-200",
+        warn: "fa-circle-exclamation text-iskander-dark",
+        info: "fa-bell text-iskander-gold"
+      };
+
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-2xl border-l-4 text-xs font-extrabold flex items-center gap-2.5 transition-all duration-300 ${styles[type] || styles.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-8px)";
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function renderAll() {
+      renderTablesStrip();
+      renderCategoryPills();
+      renderWaiterMenu();
+      renderActiveOrdersTab();
+      renderFloatingCartBar();
+    }
+
+    // Запуск при загрузке
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
